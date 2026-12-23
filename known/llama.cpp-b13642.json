@@ -1,0 +1,4 @@
+{
+ "_build": "llama.cpp b13642 (commit b580dc116), Linux x64 CPU release binary",
+ "mirror.records.user-unicode": "probability records are dropped for tokens that end inside a multi-byte character: https://github.com/ggml-org/llama.cpp/issues/31451 (open; fix proposed in pull request 31244)"
+}

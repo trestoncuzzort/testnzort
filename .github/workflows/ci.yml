@@ -1,0 +1,39 @@
+name: ci
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 45
+    env:
+      TESTNZORT_CACHE: ${{ github.workspace }}/.cache
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install
+        run: pip install -e ".[dev]"
+      - name: Unit tests (downloads the pinned tokenizer files)
+        run: TESTNZORT_FETCH=1 pytest -q
+      - name: Build the instruments
+        run: testnzort build --out out
+      - name: Check them without any engine
+        run: testnzort selfcheck
+      - name: Get llama.cpp's release build
+        run: bash tools/get-llama.sh b13642 2facaca94bc20f10f734bfdc1d27b031cb1f9b1f7d07b996392d109edcd4e36a
+      - name: Run the checks against llama.cpp's server
+        run: testnzort run --llama-server .cache/llama-b13642/llama-server --models out --known known/llama.cpp-b13642.json --receipt receipt.json
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: receipt
+          path: |
+            receipt.json
+            out/work/*.log

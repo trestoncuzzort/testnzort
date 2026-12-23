@@ -1,0 +1,11 @@
+.venv/
+.cache/
+__pycache__/
+*.egg-info/
+dist/
+out/
+*.gguf
+*.safetensors
+.pytest_cache/
+spike/
+receipt.json

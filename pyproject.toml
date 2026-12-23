@@ -1,0 +1,29 @@
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[project]
+name = "testnzort"
+version = "0.1.0"
+description = "Known-answer test models for LLM inference engines"
+readme = "README.md"
+license = "Apache-2.0"
+requires-python = ">=3.10"
+authors = [{ name = "Treston Cuzzort" }]
+dependencies = ["numpy>=1.26", "tokenizers>=0.20,<1", "gguf>=0.17", "jinja2>=3.1", "safetensors>=0.4"]
+
+[project.optional-dependencies]
+dev = ["pytest>=8"]
+
+[project.scripts]
+testnzort = "testnzort.cli:main"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/testnzort"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+markers = ["engine: needs a real inference engine binary (set TESTNZORT_LLAMA_SERVER)"]
+
+[tool.ruff]
+line-length = 130
