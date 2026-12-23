@@ -100,6 +100,8 @@ def write_gguf(inst: Instrument, fam: Family, path: str, name: str, extra_meta: 
     w.add_eos_token_id(cfg["eos_token_id"])
     w.add_pad_token_id(cfg["pad_token_id"])
     w.add_bos_token_id(cfg["bos_token_id"])
+    for field_name, token_id in fam.special_ids().items():
+        w.add_uint32(f"tokenizer.ggml.{field_name}_token_id", token_id)
     w.add_add_bos_token(bool(fam.config.get("add_bos_token", False)))
     w.add_add_eos_token(bool(fam.config.get("add_eos_token", False)))
     if fam.chat_template:

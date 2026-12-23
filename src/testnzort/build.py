@@ -19,8 +19,8 @@ def dice_faces(fam: Family) -> dict[int, float]:
         if len(e) != 1:
             raise ValueError(f"{ch!r} is not a single token in this tokenizer")
         ids.append(e[0])
-    if fam.encode(DICE_FACES) != ids or fam.encode(DICE_FACES[::-1] * 3) != ids[::-1] * 3:
-        raise ValueError("digits do not tokenize one by one in this tokenizer")
+    if len(set(ids)) != len(ids) or any(fam.decode([i]) != ch for i, ch in zip(ids, DICE_FACES)):
+        raise ValueError("the digits are not ten distinct single tokens in this tokenizer")
     return dict(zip(ids, DICE_PROBS))
 
 

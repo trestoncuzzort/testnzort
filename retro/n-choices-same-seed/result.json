@@ -1,0 +1,27 @@
+{
+ "case": "n-choices-same-seed",
+ "title": "n > 1 with a fixed seed returned the same sample for every choice",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/18700",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/18700",
+ "before": {
+  "tag": "b7681",
+  "ok": false,
+  "expected": "two different samples of 64 digits",
+  "observed": [
+   "0417011174240300052130044562071342213460320322001200611000611003",
+   "0417011174240300052130044562071342213460320322001200611000611003"
+  ]
+ },
+ "after": {
+  "tag": "b7682",
+  "ok": true,
+  "expected": "two different samples of 64 digits",
+  "observed": [
+   "6001702214310035134130121200041243345403113163030512042012221351",
+   "0417011174240300052130044562071342213460320322001200611000611003"
+  ]
+ },
+ "before_build": "version: 7681 (8ece3836b) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 7682 (f5f8812f7) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

@@ -14,20 +14,24 @@ from dataclasses import dataclass, field
 
 from tokenizers import Tokenizer
 
-# Tokenizer files are fetched from the model publisher at a pinned revision and checked against these digests.
-FAMILIES = {
-    "qwen3": {
-        "source": "https://huggingface.co/Qwen/Qwen3-0.6B/resolve/c1899de289a04d12100db370d81485cdf75e47ca/",
-        "license": "Apache-2.0",
-        "gguf_pre": "qwen2",
-        "files": {
-            "tokenizer.json": "aeb13307a71acd8fe81861d94ad54ab689df773318809eed3cbe794b4492dae4",
-            "tokenizer_config.json": "d5d09f07b48c3086c508b30d1c9114bd1189145b74e982a265350c923acd8101",
-            "vocab.json": "ca10d7e9fb3ed18575dd1e277a2579c16d108e32f27439684afa0e10b1440910",
-            "merges.txt": "8831e4f1a044471340f7c0a83d7bd71306a5b867e95fd870f74d0c5308a904d5",
-        },
-    },
-}
+# A family is one JSON file in the `families` folder beside this module:
+#   source        URL prefix the tokenizer files are fetched from (the model publisher, at a pinned revision)
+#   files         file name -> sha256; every file is checked after download
+#   gguf_pre      the name llama.cpp uses for this tokenizer's pre-tokenizer
+#   license       licence of the tokenizer files
+#   chat_template (optional) name of a .jinja file in the same folder that replaces the tokenizer's own template,
+#                 for model families that share a vocabulary and differ in their reply format
+_FAMILY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "families")
+
+
+def family_spec(name: str) -> dict:
+    path = os.path.join(_FAMILY_DIR, name + ".json")
+    if not os.path.exists(path):
+        known = sorted(f[:-5] for f in os.listdir(_FAMILY_DIR) if f.endswith(".json"))
+        raise ValueError(f"unknown family {name!r}; known: {', '.join(known)}")
+    with open(path, encoding="utf-8") as f:
+        return json.load(f)
+
 
 # Stand-in characters. Tokenizers in the GPT-2 family split every numeric character off on its own before merging,
 # so numeric characters cannot fuse with their neighbours; they are tried first. Rare capital letters follow.
@@ -46,7 +50,7 @@ def _sha256(path: str) -> str:
 
 def fetch_family(name: str, cache_dir: str) -> str:
     """Download a family's tokenizer files (once) and verify them. Returns the folder."""
-    spec = FAMILIES[name]
+    spec = family_spec(name)
     out = os.path.join(cache_dir, "tokenizers", name)
     os.makedirs(out, exist_ok=True)
     for fname, digest in spec["files"].items():
@@ -91,6 +95,16 @@ class Family:
         """Token ids for a model config. A family without a BOS token gets its pad token there, as its real models do."""
         return {"bos": self.pad if self.bos is None else self.bos, "eos": self.eos, "pad": self.pad}
 
+    def special_ids(self) -> dict:
+        """GGUF special-token fields that the tokenizer config names, beyond bos, eos and pad."""
+        out = {}
+        for key, field_name in (("unk_token", "unknown"), ("sep_token", "seperator"), ("cls_token", "cls"), ("mask_token", "mask")):
+            v = self.config.get(key)
+            v = v.get("content") if isinstance(v, dict) else v
+            if v and self.tok.token_to_id(v) is not None:
+                out[field_name] = self.tok.token_to_id(v)
+        return out
+
 
 def load_family(path: str, name: str | None = None) -> Family:
     raw = json.load(open(os.path.join(path, "tokenizer.json"), encoding="utf-8"))
@@ -116,19 +130,26 @@ def load_family(path: str, name: str | None = None) -> Family:
     if isinstance(template, list):
         template = next(t["template"] for t in template if t["name"] == "default")
     name = name or os.path.basename(os.path.normpath(path))
+    spec = family_spec(name) if os.path.exists(os.path.join(_FAMILY_DIR, name + ".json")) else {}
+    if spec.get("chat_template"):
+        with open(os.path.join(_FAMILY_DIR, spec["chat_template"]), encoding="utf-8") as f:
+            template = f.read()
     return Family(
         name=name, path=path, tok=tok, vocab=tok.get_vocab_size(with_added_tokens=True),
         added=[int(a["id"]) for a in added], added_text={int(a["id"]): a["content"] for a in added},
         added_special={int(a["id"]): bool(a.get("special")) for a in added},
         bos=bos, eos=eos, pad=pad if pad is not None else eos, eos_text=eos_text, chat_template=template or "",
-        gguf_pre=FAMILIES.get(name, {}).get("gguf_pre", "default"), config=cfg, raw=raw)
+        gguf_pre=spec.get("gguf_pre", "default"), config=cfg, raw=raw)
+
+
+_SYMBOL_BLOCKS = [(0x2200, 0x2300), (0x2500, 0x2580), (0x25A0, 0x2600), (0x2600, 0x2700)]   # rare symbols, as a last resort
 
 
 def _candidates():
     for cp in range(0x80, 0x10000):
         if unicodedata.category(chr(cp)).startswith("N"):
             yield chr(cp)
-    for lo, hi in _LETTER_BLOCKS:
+    for lo, hi in _LETTER_BLOCKS + _SYMBOL_BLOCKS:
         for cp in range(lo, hi):
             yield chr(cp)
 

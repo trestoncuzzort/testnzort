@@ -54,6 +54,8 @@ class LlamaServer:
                "-np", str(self.slots), "-ngl", "0"]
         if self.jinja:
             cmd.append("--jinja")
+        if os.environ.get("TESTNZORT_THREADS"):
+            cmd += ["-t", os.environ["TESTNZORT_THREADS"]]
         cmd += list(self.args)
         self.command = cmd
         env = dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(os.path.abspath(self.binary)) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))

@@ -1,0 +1,10 @@
+{
+ "title": "n > 1 with a fixed seed returned the same sample for every choice",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/18700",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/18700",
+ "fix_commit": "f5f8812f7c3fb08bdac53b03d4336c24ce760940",
+ "before": "b7681",
+ "after": "b7682",
+ "instrument": "dice"
+}
