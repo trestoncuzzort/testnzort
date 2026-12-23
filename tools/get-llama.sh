@@ -9,8 +9,9 @@ mkdir -p "$dest"
 base="https://github.com/ggml-org/llama.cpp/releases/download/$tag/llama-$tag-bin-ubuntu-x64"
 file="$dest/llama-$tag-bin-ubuntu-x64"
 if [ ! -f "$file.tar.gz" ] && [ ! -f "$file.zip" ]; then
-  if curl -fsSL --retry 3 -o "$file.part" "$base.tar.gz"; then mv "$file.part" "$file.tar.gz"
-  else curl -fsSL --retry 3 -o "$file.part" "$base.zip"; mv "$file.part" "$file.zip"; fi
+  part="$file.part.$$"
+  if curl -fsSL --retry 3 -o "$part" "$base.tar.gz"; then mv "$part" "$file.tar.gz"
+  else curl -fsSL --retry 3 -o "$part" "$base.zip"; mv "$part" "$file.zip"; fi
 fi
 if [ -f "$file.tar.gz" ]; then archive="$file.tar.gz"; else archive="$file.zip"; fi
 if [ -n "$want" ]; then echo "$want  $archive" | sha256sum -c - >&2; fi

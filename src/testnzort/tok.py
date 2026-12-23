@@ -12,7 +12,7 @@ import unicodedata
 import urllib.request
 from dataclasses import dataclass, field
 
-from tokenizers import Tokenizer
+from tokenizers import AddedToken, Tokenizer
 
 # A family is one JSON file in the `families` folder beside this module:
 #   source        URL prefix the tokenizer files are fetched from (the model publisher, at a pinned revision)
@@ -34,8 +34,9 @@ def family_spec(name: str) -> dict:
 
 
 # Stand-in characters. Tokenizers in the GPT-2 family split every numeric character off on its own before merging,
-# so numeric characters cannot fuse with their neighbours; they are tried first. Rare capital letters follow.
-# pick_glyphs() checks each candidate against the tokenizer at hand.
+# so numeric characters cannot fuse with their neighbours; they are tried first. Rare capital letters and symbols
+# follow, and last the Chinese characters that are one token, rarest (highest token id) first, for families with
+# hundreds of added tokens. pick_glyphs() checks each candidate against the tokenizer at hand.
 _LETTER_BLOCKS = [(0x0531, 0x0557), (0x10A0, 0x10C6), (0x0391, 0x03AA), (0x0410, 0x0430), (0x05D0, 0x05EB), (0x13A0, 0x13F5)]
 _NEIGHBOURS = [("", ""), ("a", "b"), (" ", " "), ("1", "2"), ("\n", "\n"), (".", ","), ("{\"", "\":"), ("x ", " y"), ("A", "Z")]
 
@@ -118,6 +119,19 @@ def load_family(path: str, name: str | None = None) -> Family:
         return (tok.token_to_id(v), v) if v else (None, None)
 
     added = sorted(raw.get("added_tokens", []), key=lambda a: a["id"])
+    # Tokens that only tokenizer_config.json lists. Hugging Face adds them when it loads the tokenizer, and llama.cpp's
+    # converter counts them, so the vocabulary is short without them (Qwen3.5 has seven such tokens).
+    known = {int(a["id"]) for a in added}
+    for key, v in sorted((cfg.get("added_tokens_decoder") or {}).items(), key=lambda kv: int(kv[0])):
+        if int(key) in known:
+            continue
+        special = bool(v.get("special"))
+        token = AddedToken(v["content"], single_word=bool(v.get("single_word")), lstrip=bool(v.get("lstrip")),
+                           rstrip=bool(v.get("rstrip")), normalized=bool(v.get("normalized")), special=special)
+        (tok.add_special_tokens if special else tok.add_tokens)([token])
+        if tok.token_to_id(v["content"]) != int(key):
+            raise ValueError(f"added token {v['content']!r} got id {tok.token_to_id(v['content'])}, the tokenizer config says {key}")
+        added.append({"id": int(key), "content": v["content"], "special": special})
     eos, eos_text = tid("eos_token")
     pad, _ = tid("pad_token")
     bos, _ = tid("bos_token")
@@ -145,13 +159,20 @@ def load_family(path: str, name: str | None = None) -> Family:
 _SYMBOL_BLOCKS = [(0x2200, 0x2300), (0x2500, 0x2580), (0x25A0, 0x2600), (0x2600, 0x2700)]   # rare symbols, as a last resort
 
 
-def _candidates():
+def _candidates(fam: "Family"):
     for cp in range(0x80, 0x10000):
         if unicodedata.category(chr(cp)).startswith("N"):
             yield chr(cp)
     for lo, hi in _LETTER_BLOCKS + _SYMBOL_BLOCKS:
         for cp in range(lo, hi):
             yield chr(cp)
+    single = []
+    for cp in range(0x4E00, 0xA000):
+        ids = fam.encode(chr(cp))
+        if len(ids) == 1:
+            single.append((-ids[0], chr(cp)))
+    for _, ch in sorted(single):
+        yield ch
 
 
 def pick_glyphs(fam: Family, count: int, *, isolated: bool = True, exclude: tuple = ()) -> list[int]:
@@ -162,7 +183,7 @@ def pick_glyphs(fam: Family, count: int, *, isolated: bool = True, exclude: tupl
     need it.
     """
     out, banned = [], set(fam.added) | set(exclude)
-    for ch in _candidates():
+    for ch in _candidates(fam):
         ids = fam.encode(ch)
         if len(ids) != 1 or ids[0] in banned or fam.decode(ids) != ch or ids[0] in out:
             continue

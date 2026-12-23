@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 
+from . import instruments as I
 from . import laws as L
 from .actor import Actor
 from .llamacpp import LlamaServer, binary_version
@@ -37,8 +38,28 @@ class Lab:
         return LlamaServer(self.binary, os.path.join(self.models, entry["gguf"]), slots=slots, ctx=ctx, args=args, jinja=jinja,
                            log_path=os.path.join(self.work, f"server-{kind}.log"))
 
+    def gguf(self, kind: str) -> str:
+        """Path of an instrument's model file, e.g. to pass one as a draft model."""
+        return os.path.join(self.models, self.manifest["instruments"][kind]["gguf"])
+
     def actor(self) -> Actor:
         return Actor(self.fam, self.manifest)
+
+    def mirror_reply(self, prompt_ids: list[int]) -> str:
+        """The text a mirror generates, over one period at temperature 0, after a prompt of these tokens. Comparing
+        a reply with this is the reliable test of what the model received."""
+        period, cycle = self.register("mirror")
+        return self.fam.decode(I.mirror_expect(list(prompt_ids), period, period, cycle))
+
+    def read_back(self, text: str) -> list[int]:
+        """The prompt a mirror received, as token ids, recovered from the text of its reply. For showing what went
+        wrong, not for the verdict: the text is tokenized again, which is only safe when the prompt starts with a
+        special token (chat prompts of most families do), and a leading run of equal tokens reads back as one token.
+        The prompt must be at most one period long.
+        """
+        period, cycle = self.register("mirror")
+        inverse = {v: k for k, v in cycle.items() if k in self.fam.added}
+        return I.mirror_decode(self.fam.encode(text), period, inverse)[0]
 
     def dice(self) -> tuple[str, list[int], L.Dist]:
         """(face characters, face token ids, the designed distribution)."""
