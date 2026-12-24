@@ -1,0 +1,54 @@
+{
+ "case": "tool-call-no-arguments",
+ "title": "A GLM-4.7 tool call without arguments failed to parse and returned HTTP 500",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/20650",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/20764",
+ "before": {
+  "tag": "b8429",
+  "ok": false,
+  "expected": {
+   "reasoning": "Let me read the diff content.",
+   "content": "",
+   "tool_calls": [
+    [
+     "read_file_diff_md",
+     {}
+    ]
+   ],
+   "finish": "tool_calls"
+  },
+  "observed": {
+   "status": 500,
+   "body": "{\"error\":{\"code\":500,\"message\":\"Failed to parse input at pos 37: <tool_call>read_file_diff_md</tool_call>\",\"type\":\"server_error\"}}"
+  }
+ },
+ "after": {
+  "tag": "b8457",
+  "ok": true,
+  "expected": {
+   "reasoning": "Let me read the diff content.",
+   "content": "",
+   "tool_calls": [
+    [
+     "read_file_diff_md",
+     {}
+    ]
+   ],
+   "finish": "tool_calls"
+  },
+  "observed": {
+   "reasoning": "Let me read the diff content.",
+   "content": "",
+   "tool_calls": [
+    [
+     "read_file_diff_md",
+     {}
+    ]
+   ],
+   "finish": "tool_calls"
+  }
+ },
+ "before_build": "version: 8429 (1e6453457) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 8457 (149b2493c) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

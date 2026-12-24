@@ -1,0 +1,10 @@
+{
+ "title": "The final chunk of a streamed reply always said index 0 when n > 1",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/20226",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/20226",
+ "fix_commit": "ff52ee964d9051e07da0e89a66567f0b893129c6",
+ "before": "b8234",
+ "after": "b8235",
+ "instrument": "dice"
+}

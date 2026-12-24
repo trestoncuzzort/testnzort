@@ -1,0 +1,33 @@
+{
+ "case": "response-format-top-level-schema",
+ "title": "response_format json_schema with the schema at the top level was silently unconstrained",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/10732",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/28697",
+ "before": {
+  "tag": "b12228",
+  "ok": false,
+  "expected": {
+   "top-level schema": "\"foooooo\"",
+   "control, nested schema": "\"foooooo\""
+  },
+  "observed": {
+   "top-level schema": "{}",
+   "control, nested schema": "\"foooooo\""
+  }
+ },
+ "after": {
+  "tag": "b12229",
+  "ok": true,
+  "expected": {
+   "top-level schema": "\"foooooo\"",
+   "control, nested schema": "\"foooooo\""
+  },
+  "observed": {
+   "top-level schema": "\"foooooo\"",
+   "control, nested schema": "\"foooooo\""
+  }
+ },
+ "before_build": "version: 0.9.0-dev (build 12228, commit 0eebb6edd) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 0.9.0-dev (build 12229, commit 1945793e0) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

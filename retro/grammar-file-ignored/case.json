@@ -1,0 +1,10 @@
+{
+ "title": "llama-server ignored the grammar given with --grammar-file",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/21262",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/21543",
+ "fix_commit": "3ee9da0e4f2382dbfc65cb8fa48e9eeacda4f6d5",
+ "before": "b8724",
+ "after": "b8726",
+ "instrument": "dice"
+}

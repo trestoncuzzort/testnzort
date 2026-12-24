@@ -1,0 +1,11 @@
+{
+ "title": "The GPT-4o pre-tokenizer split combining marks off their letters",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/30787",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/30845",
+ "fix_commit": "d8d92973c8c21bb4dd5d592f0fec26fe2cd1e654",
+ "before": "b11752",
+ "after": "b11753",
+ "instrument": "dice",
+ "family": "gpt-oss"
+}

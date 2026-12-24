@@ -1,0 +1,96 @@
+{
+ "case": "qwen3-coder-empty-string-argument",
+ "title": "Qwen3-Coder format: an empty string argument swallowed the argument after it",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/33752",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/33772",
+ "before": {
+  "tag": "b13043",
+  "ok": false,
+  "expected": {
+   "single line break": [
+    [
+     "search_email",
+     {
+      "query": "",
+      "unread_only": true
+     }
+    ]
+   ],
+   "empty line (control)": [
+    [
+     "search_email",
+     {
+      "query": "",
+      "unread_only": true
+     }
+    ]
+   ]
+  },
+  "observed": {
+   "single line break": [
+    [
+     "search_email",
+     {
+      "query": "</parameter>\n<parameter=unread_only>\ntrue"
+     }
+    ]
+   ],
+   "empty line (control)": [
+    [
+     "search_email",
+     {
+      "query": "",
+      "unread_only": true
+     }
+    ]
+   ]
+  }
+ },
+ "after": {
+  "tag": "b13044",
+  "ok": true,
+  "expected": {
+   "single line break": [
+    [
+     "search_email",
+     {
+      "query": "",
+      "unread_only": true
+     }
+    ]
+   ],
+   "empty line (control)": [
+    [
+     "search_email",
+     {
+      "query": "",
+      "unread_only": true
+     }
+    ]
+   ]
+  },
+  "observed": {
+   "single line break": [
+    [
+     "search_email",
+     {
+      "query": "",
+      "unread_only": true
+     }
+    ]
+   ],
+   "empty line (control)": [
+    [
+     "search_email",
+     {
+      "query": "",
+      "unread_only": true
+     }
+    ]
+   ]
+  }
+ },
+ "before_build": "version: 1.1.1-dev (build 13043, commit 6606b17dd) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 1.1.1-dev (build 13044, commit d9fdc03b8) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

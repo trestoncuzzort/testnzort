@@ -1,0 +1,27 @@
+{
+ "case": "stream-drops-think-tag",
+ "title": "reasoning_format none: the streamed reply lost the opening <think> that the non-streamed reply had",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/23320",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24281",
+ "before": {
+  "tag": "b9566",
+  "ok": false,
+  "expected": "<think>\nThe user greets me. I greet back.\n</think>\n\nHello!",
+  "observed": {
+   "plain": "<think>\nThe user greets me. I greet back.\n</think>\n\nHello!",
+   "streamed": "The user greets me. I greet back.\n</think>\n\nHello!"
+  }
+ },
+ "after": {
+  "tag": "b9567",
+  "ok": true,
+  "expected": "<think>\nThe user greets me. I greet back.\n</think>\n\nHello!",
+  "observed": {
+   "plain": "<think>\nThe user greets me. I greet back.\n</think>\n\nHello!",
+   "streamed": "<think>\nThe user greets me. I greet back.\n</think>\n\nHello!"
+  }
+ },
+ "before_build": "version: 9566 (a66d50588) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 9567 (42a0afd59) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

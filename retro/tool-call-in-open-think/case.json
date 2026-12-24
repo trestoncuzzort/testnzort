@@ -1,0 +1,11 @@
+{
+ "title": "Qwen3.5: a tool call written before </think> was returned as reasoning text, not as a call",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/20837",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/26252",
+ "fix_commit": "f5919bf458ef190468b5c329bb293f8a54a1e69c",
+ "before": "b10226",
+ "after": "b10227",
+ "instrument": "actor",
+ "family": "qwen35"
+}

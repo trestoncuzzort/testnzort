@@ -1,0 +1,10 @@
+{
+ "title": "a JSON schema allOf made of plain types compiled to a grammar that only allows {}",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/31805",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/31834",
+ "fix_commit": "45c8ea837489be1304500dd1d298f2a671c985d4",
+ "before": "b12253",
+ "after": "b12254",
+ "instrument": "dice"
+}

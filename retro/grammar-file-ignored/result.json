@@ -1,0 +1,33 @@
+{
+ "case": "grammar-file-ignored",
+ "title": "llama-server ignored the grammar given with --grammar-file",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/21262",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/21543",
+ "before": {
+  "tag": "b8724",
+  "ok": false,
+  "expected": {
+   "--grammar-file": "9999",
+   "control, grammar in the request": "9999"
+  },
+  "observed": {
+   "--grammar-file": "00000000",
+   "control, grammar in the request": "9999"
+  }
+ },
+ "after": {
+  "tag": "b8726",
+  "ok": true,
+  "expected": {
+   "--grammar-file": "9999",
+   "control, grammar in the request": "9999"
+  },
+  "observed": {
+   "--grammar-file": "9999",
+   "control, grammar in the request": "9999"
+  }
+ },
+ "before_build": "version: 8724 (b54cb2e3d) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 8726 (3ee9da0e4) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

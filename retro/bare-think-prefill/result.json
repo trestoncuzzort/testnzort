@@ -1,0 +1,37 @@
+{
+ "case": "bare-think-prefill",
+ "title": "The reasoning arrived in content when the template ends its generation prompt with a bare <think>",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/24674",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24674",
+ "before": {
+  "tag": "b9985",
+  "ok": false,
+  "expected": {
+   "reasoning": "I'm\nthinking",
+   "content": "Hello, world!",
+   "finish": "stop"
+  },
+  "observed": {
+   "reasoning": "",
+   "content": "I'm\nthinking\n</think>\n\nHello, world!",
+   "finish": "stop"
+  }
+ },
+ "after": {
+  "tag": "b9986",
+  "ok": true,
+  "expected": {
+   "reasoning": "I'm\nthinking",
+   "content": "Hello, world!",
+   "finish": "stop"
+  },
+  "observed": {
+   "reasoning": "I'm\nthinking",
+   "content": "Hello, world!",
+   "finish": "stop"
+  }
+ },
+ "before_build": "version: 9985 (efb3036c1) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 9986 (91c631b21) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

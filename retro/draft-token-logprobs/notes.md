@@ -1,0 +1,3 @@
+`before` is b11774, not b11775. The tag b11775 is the commit just before the fix, but it has no published release, so there is no binary to download. The one commit between b11774 and the fix (b684b498b6, "hexagon: fix VTCM size query") concerns the Hexagon backend, which the CPU build does not use.
+
+The dice drafts for itself. The default draft sampler proposes its most likely token (face 0, p = 0.30), so most drafts are rejected: 4 of 70 drafted tokens were accepted. That is enough, because the faulty path handles every token that comes out of a verified draft, accepted or not, as the report says.

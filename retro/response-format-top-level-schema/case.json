@@ -1,0 +1,10 @@
+{
+ "title": "response_format json_schema with the schema at the top level was silently unconstrained",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/10732",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/28697",
+ "fix_commit": "1945793e00c53f69eac0bfc89e37429a5503f12a",
+ "before": "b12228",
+ "after": "b12229",
+ "instrument": "dice"
+}

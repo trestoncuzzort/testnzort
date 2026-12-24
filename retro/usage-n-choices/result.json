@@ -1,0 +1,59 @@
+{
+ "case": "usage-n-choices",
+ "title": "usage.completion_tokens counted only one choice when n > 1",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/29451",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/29486",
+ "before": {
+  "tag": "b11781",
+  "ok": false,
+  "expected": {
+   "choices": "4 of 8 digits",
+   "usage": {
+    "prompt_tokens": 9,
+    "completion_tokens": 32,
+    "total_tokens": 41
+   }
+  },
+  "observed": {
+   "choices": [
+    "04160101",
+    "60017021",
+    "00610001",
+    "00131231"
+   ],
+   "usage": {
+    "prompt_tokens": 9,
+    "completion_tokens": 8,
+    "total_tokens": 17
+   }
+  }
+ },
+ "after": {
+  "tag": "b11782",
+  "ok": true,
+  "expected": {
+   "choices": "4 of 8 digits",
+   "usage": {
+    "prompt_tokens": 9,
+    "completion_tokens": 32,
+    "total_tokens": 41
+   }
+  },
+  "observed": {
+   "choices": [
+    "04160101",
+    "60017021",
+    "00610001",
+    "00131231"
+   ],
+   "usage": {
+    "prompt_tokens": 9,
+    "completion_tokens": 32,
+    "total_tokens": 41
+   }
+  }
+ },
+ "before_build": "version: 0.7.0-dev (build 11781, commit 5c0b49a23) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 0.7.0-dev (build 11782, commit 9a3b91c68) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

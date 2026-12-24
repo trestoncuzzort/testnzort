@@ -1,0 +1,10 @@
+{
+ "title": "At the reasoning budget the server emitted junk instead of its message and the closing think tag",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/22717",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/22740",
+ "fix_commit": "f9cd456ea540c6ce5d4d6246165df91f285155e6",
+ "before": "b9077",
+ "after": "b9079",
+ "instrument": "actor"
+}

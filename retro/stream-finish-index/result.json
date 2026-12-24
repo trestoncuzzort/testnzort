@@ -1,0 +1,81 @@
+{
+ "case": "stream-finish-index",
+ "title": "The final chunk of a streamed reply always said index 0 when n > 1",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/20226",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/20226",
+ "before": {
+  "tag": "b8234",
+  "ok": false,
+  "expected": {
+   "digits per choice": {
+    "0": 8,
+    "1": 8
+   },
+   "finish chunks [index, reason]": [
+    [
+     0,
+     "length"
+    ],
+    [
+     1,
+     "length"
+    ]
+   ]
+  },
+  "observed": {
+   "text per choice": {
+    "0": "04170111",
+    "1": "60017022"
+   },
+   "finish chunks [index, reason]": [
+    [
+     0,
+     "length"
+    ],
+    [
+     0,
+     "length"
+    ]
+   ]
+  }
+ },
+ "after": {
+  "tag": "b8235",
+  "ok": true,
+  "expected": {
+   "digits per choice": {
+    "0": 8,
+    "1": 8
+   },
+   "finish chunks [index, reason]": [
+    [
+     0,
+     "length"
+    ],
+    [
+     1,
+     "length"
+    ]
+   ]
+  },
+  "observed": {
+   "text per choice": {
+    "0": "04170111",
+    "1": "60017022"
+   },
+   "finish chunks [index, reason]": [
+    [
+     0,
+     "length"
+    ],
+    [
+     1,
+     "length"
+    ]
+   ]
+  }
+ },
+ "before_build": "version: 8234 (213c4a0b8) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 8235 (ff52ee964) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

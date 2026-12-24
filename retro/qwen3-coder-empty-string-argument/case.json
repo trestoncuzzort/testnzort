@@ -1,0 +1,11 @@
+{
+ "title": "Qwen3-Coder format: an empty string argument swallowed the argument after it",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/33752",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/33772",
+ "fix_commit": "d9fdc03b8f4b7848a272fe196297f2e7c38ff630",
+ "before": "b13043",
+ "after": "b13044",
+ "instrument": "actor",
+ "family": "qwen3-coder"
+}

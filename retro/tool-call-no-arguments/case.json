@@ -1,0 +1,11 @@
+{
+ "title": "A GLM-4.7 tool call without arguments failed to parse and returned HTTP 500",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/20650",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/20764",
+ "fix_commit": "76f2dc70c360d6506c588d68b58ff14d0120ce8b",
+ "before": "b8429",
+ "after": "b8457",
+ "instrument": "actor",
+ "family": "glm47"
+}

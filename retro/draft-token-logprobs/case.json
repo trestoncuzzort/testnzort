@@ -1,0 +1,10 @@
+{
+ "title": "with a draft model, every token after the first was reported with log-probability 0.0 and no alternatives",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/27972",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/27196",
+ "fix_commit": "ead9f3205848f81ca079b4e760b76a01a6359f4b",
+ "before": "b11774",
+ "after": "b11776",
+ "instrument": "dice"
+}

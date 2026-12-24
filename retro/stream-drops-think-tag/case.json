@@ -1,0 +1,11 @@
+{
+ "title": "reasoning_format none: the streamed reply lost the opening <think> that the non-streamed reply had",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/23320",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24281",
+ "fix_commit": "42a0afd59431815585ef8daa3277f9206b235531",
+ "before": "b9566",
+ "after": "b9567",
+ "instrument": "actor",
+ "family": "qwen35"
+}

@@ -1,0 +1,50 @@
+{
+ "case": "combining-marks-split",
+ "title": "The GPT-4o pre-tokenizer split combining marks off their letters",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/30787",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/30845",
+ "before": {
+  "tag": "b11752",
+  "ok": false,
+  "expected": {
+   "letter": [
+    2587
+   ],
+   "syllable": [
+    25589
+   ]
+  },
+  "observed": {
+   "letter": [
+    2587
+   ],
+   "syllable": [
+    2587,
+    840
+   ]
+  }
+ },
+ "after": {
+  "tag": "b11753",
+  "ok": true,
+  "expected": {
+   "letter": [
+    2587
+   ],
+   "syllable": [
+    25589
+   ]
+  },
+  "observed": {
+   "letter": [
+    2587
+   ],
+   "syllable": [
+    25589
+   ]
+  }
+ },
+ "before_build": "version: 0.7.0-dev (build 11752, commit 7879491cf) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 0.7.0-dev (build 11753, commit d8d92973c) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

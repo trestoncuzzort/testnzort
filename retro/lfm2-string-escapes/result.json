@@ -1,0 +1,49 @@
+{
+ "case": "lfm2-string-escapes",
+ "title": "LFM2.5 tool calls: escapes in string arguments came back escaped twice",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/24667",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24667",
+ "before": {
+  "tag": "b9659",
+  "ok": false,
+  "expected": [
+   [
+    "python",
+    {
+     "code": "def f():\n\tprint(\"hi\")"
+    }
+   ]
+  ],
+  "observed": [
+   [
+    "python",
+    {
+     "code": "def f():\\n\\tprint(\\\"hi\\\")"
+    }
+   ]
+  ]
+ },
+ "after": {
+  "tag": "b9660",
+  "ok": true,
+  "expected": [
+   [
+    "python",
+    {
+     "code": "def f():\n\tprint(\"hi\")"
+    }
+   ]
+  ],
+  "observed": [
+   [
+    "python",
+    {
+     "code": "def f():\n\tprint(\"hi\")"
+    }
+   ]
+  ]
+ },
+ "before_build": "version: 9659 (e36a602ba) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 9660 (7dad2f1a1) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

@@ -1,0 +1,41 @@
+{
+ "case": "reasoning-budget-forced-tokens",
+ "title": "At the reasoning budget the server emitted junk instead of its message and the closing think tag",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/22717",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/22740",
+ "before": {
+  "tag": "b9077",
+  "ok": false,
+  "expected": {
+   "thought kept": true,
+   "reasoning after it": "Wait, I am overthinking this. I should answer now.",
+   "content": "The answer is 42.",
+   "finish": "stop"
+  },
+  "observed": {
+   "thought kept": true,
+   "reasoning after it": "'/'''''/''''/'\n\nThe answer is 42.",
+   "content": "",
+   "finish": "stop"
+  }
+ },
+ "after": {
+  "tag": "b9079",
+  "ok": true,
+  "expected": {
+   "thought kept": true,
+   "reasoning after it": "Wait, I am overthinking this. I should answer now.",
+   "content": "The answer is 42.",
+   "finish": "stop"
+  },
+  "observed": {
+   "thought kept": true,
+   "reasoning after it": "Wait, I am overthinking this. I should answer now.",
+   "content": "The answer is 42.",
+   "finish": "stop"
+  }
+ },
+ "before_build": "version: 9077 (29debb3a6) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 9079 (f9cd456ea) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

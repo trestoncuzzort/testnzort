@@ -1,0 +1,93 @@
+{
+ "case": "tool-call-in-open-think",
+ "title": "Qwen3.5: a tool call written before </think> was returned as reasoning text, not as a call",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/20837",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/26252",
+ "before": {
+  "tag": "b10226",
+  "ok": false,
+  "expected": {
+   "reasoning": "I need to read specific sections. Let me start from the beginning.",
+   "content": "",
+   "finish": "tool_calls",
+   "calls": [
+    [
+     "read_file",
+     {
+      "path": "main.nu",
+      "start_line": 1,
+      "end_line": 100
+     }
+    ]
+   ]
+  },
+  "observed": {
+   "plain": {
+    "reasoning": "I need to read specific sections. Let me start from the beginning.\n\n<tool_call>\n<function=read_file>\n<parameter=path>\nmain.nu\n</parameter>\n<parameter=start_line>\n1\n</parameter>\n<parameter=end_line>\n100\n</parameter>\n</function>\n</tool_call>",
+    "content": "",
+    "finish": "stop",
+    "calls": []
+   },
+   "streamed": {
+    "reasoning": "I need to read specific sections. Let me start from the beginning.\n\n<tool_call>\n<function=read_file>\n<parameter=path>\nmain.nu\n</parameter>\n<parameter=start_line>\n1\n</parameter>\n<parameter=end_line>\n100\n</parameter>\n</function>\n</tool_call>",
+    "content": "",
+    "finish": "stop",
+    "calls": []
+   }
+  }
+ },
+ "after": {
+  "tag": "b10227",
+  "ok": true,
+  "expected": {
+   "reasoning": "I need to read specific sections. Let me start from the beginning.",
+   "content": "",
+   "finish": "tool_calls",
+   "calls": [
+    [
+     "read_file",
+     {
+      "path": "main.nu",
+      "start_line": 1,
+      "end_line": 100
+     }
+    ]
+   ]
+  },
+  "observed": {
+   "plain": {
+    "reasoning": "I need to read specific sections. Let me start from the beginning.",
+    "content": "",
+    "finish": "tool_calls",
+    "calls": [
+     [
+      "read_file",
+      {
+       "path": "main.nu",
+       "start_line": 1,
+       "end_line": 100
+      }
+     ]
+    ]
+   },
+   "streamed": {
+    "reasoning": "I need to read specific sections. Let me start from the beginning.",
+    "content": "",
+    "finish": "tool_calls",
+    "calls": [
+     [
+      "read_file",
+      {
+       "path": "main.nu",
+       "start_line": 1,
+       "end_line": 100
+      }
+     ]
+    ]
+   }
+  }
+ },
+ "before_build": "version: 10226 (272700b36) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 10227 (f5919bf45) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

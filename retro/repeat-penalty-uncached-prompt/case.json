@@ -1,0 +1,10 @@
+{
+ "title": "Repetition penalty ignored the prompt tokens that were not already cached",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/8971",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/10019",
+ "fix_commit": "0a1c750c80147687df267114c81956757cc14382",
+ "before": "b3967",
+ "after": "b3970",
+ "instrument": "dice"
+}

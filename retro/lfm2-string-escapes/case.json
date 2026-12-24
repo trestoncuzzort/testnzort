@@ -1,0 +1,11 @@
+{
+ "title": "LFM2.5 tool calls: escapes in string arguments came back escaped twice",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/24667",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24667",
+ "fix_commit": "7dad2f1a17d65b5e2034c277125bc9f97573a779",
+ "before": "b9659",
+ "after": "b9660",
+ "instrument": "actor",
+ "family": "lfm2.5"
+}

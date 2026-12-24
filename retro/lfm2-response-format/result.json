@@ -1,0 +1,33 @@
+{
+ "case": "lfm2-response-format",
+ "title": "LFM2.5 chat handler ignored response_format json_schema",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/24377",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24377",
+ "before": {
+  "tag": "b9589",
+  "ok": false,
+  "expected": {
+   "without response_format": "The sum of 19 and 4 is 23.",
+   "with it": "a JSON object that follows the schema"
+  },
+  "observed": {
+   "without response_format": "The sum of 19 and 4 is 23.",
+   "with it": "The sum of 19 and 4 is 23."
+  }
+ },
+ "after": {
+  "tag": "b9590",
+  "ok": true,
+  "expected": {
+   "without response_format": "The sum of 19 and 4 is 23.",
+   "with it": "a JSON object that follows the schema"
+  },
+  "observed": {
+   "without response_format": "The sum of 19 and 4 is 23.",
+   "with it": "{ \"answer\"\n :270 ,\"schema_guard\"\n\n                  \t :\"SCHEMA_ENFORCED\"\n\n                  \t }\n                    "
+  }
+ },
+ "before_build": "version: 9589 (fb83cc9a0) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 9590 (d2462f8f7) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

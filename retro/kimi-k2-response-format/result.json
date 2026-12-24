@@ -1,0 +1,33 @@
+{
+ "case": "kimi-k2-response-format",
+ "title": "response_format json_schema was silently ignored for models with the Kimi K2 chat template",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/35187",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/35194",
+ "before": {
+  "tag": "b13623",
+  "ok": false,
+  "expected": {
+   "chat, response_format": "JSON equal to {\"n\": 0}",
+   "control, /completion": "JSON equal to {\"n\": 0}"
+  },
+  "observed": {
+   "chat, response_format": "0000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000000",
+   "control, /completion": "{\"n\":0}"
+  }
+ },
+ "after": {
+  "tag": "b13627",
+  "ok": true,
+  "expected": {
+   "chat, response_format": "JSON equal to {\"n\": 0}",
+   "control, /completion": "JSON equal to {\"n\": 0}"
+  },
+  "observed": {
+   "chat, response_format": "{\"n\":-0\n\n              \t\t    }",
+   "control, /completion": "{\"n\":0}"
+  }
+ },
+ "before_build": "version: 1.2.0-dev (build 13623, commit 471dec17a) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 1.2.0-dev (build 13627, commit 7106edaff) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

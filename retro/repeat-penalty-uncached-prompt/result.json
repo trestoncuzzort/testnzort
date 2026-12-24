@@ -1,0 +1,33 @@
+{
+ "case": "repeat-penalty-uncached-prompt",
+ "title": "Repetition penalty ignored the prompt tokens that were not already cached",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/8971",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/10019",
+ "before": {
+  "tag": "b3967",
+  "ok": false,
+  "expected": [
+   "3000",
+   "3000"
+  ],
+  "observed": [
+   "0123",
+   "3000"
+  ]
+ },
+ "after": {
+  "tag": "b3970",
+  "ok": true,
+  "expected": [
+   "3000",
+   "3000"
+  ],
+  "observed": [
+   "3000",
+   "3000"
+  ]
+ },
+ "before_build": "version: 3967 (80273a30) | built with cc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0 for x86_64-linux-gnu",
+ "after_build": "version: 3970 (0a1c750c) | built with cc (Ubuntu 11.4.0-1ubuntu1~22.04) 11.4.0 for x86_64-linux-gnu",
+ "holds": true
+}

@@ -1,0 +1,33 @@
+{
+ "case": "allof-plain-types",
+ "title": "a JSON schema allOf made of plain types compiled to a grammar that only allows {}",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/31805",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/31834",
+ "before": {
+  "tag": "b12253",
+  "ok": false,
+  "expected": {
+   "allOf": "0",
+   "control, flat schema": "0"
+  },
+  "observed": {
+   "allOf": "{}",
+   "control, flat schema": "0"
+  }
+ },
+ "after": {
+  "tag": "b12254",
+  "ok": true,
+  "expected": {
+   "allOf": "0",
+   "control, flat schema": "0"
+  },
+  "observed": {
+   "allOf": "0",
+   "control, flat schema": "0"
+  }
+ },
+ "before_build": "version: 0.9.0-dev (build 12253, commit c90aa996b) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 0.9.0-dev (build 12254, commit 45c8ea837) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

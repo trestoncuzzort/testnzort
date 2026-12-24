@@ -1,0 +1,33 @@
+{
+ "case": "detokenize-space-before-punctuation",
+ "title": "Detokenizing deleted the space before punctuation for LFM2 and other vocabularies",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/30905",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/30940",
+ "before": {
+  "tag": "b11813",
+  "ok": false,
+  "expected": {
+   "prompt": "<|startoftext|>if (x != y) { z = a ? b : c }",
+   "model received it": true
+  },
+  "observed": {
+   "prompt": "<|startoftext|>if (x!= y) { z = a? b : c }",
+   "model received it": true
+  }
+ },
+ "after": {
+  "tag": "b11814",
+  "ok": true,
+  "expected": {
+   "prompt": "<|startoftext|>if (x != y) { z = a ? b : c }",
+   "model received it": true
+  },
+  "observed": {
+   "prompt": "<|startoftext|>if (x != y) { z = a ? b : c }",
+   "model received it": true
+  }
+ },
+ "before_build": "version: 0.7.0-dev (build 11813, commit e197cef45) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 0.7.0-dev (build 11814, commit d88040c70) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

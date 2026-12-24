@@ -1,0 +1,11 @@
+{
+ "title": "Tagged tool calls: one leading space was cut from string arguments",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/23535",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24624",
+ "fix_commit": "a6dff7127092a9cd75db81aaef0456598d1d0452",
+ "before": "b9642",
+ "after": "b9644",
+ "instrument": "actor",
+ "family": "qwen3-coder"
+}

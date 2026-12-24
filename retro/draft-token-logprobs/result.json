@@ -1,0 +1,186 @@
+{
+ "case": "draft-token-logprobs",
+ "title": "with a draft model, every token after the first was reported with log-probability 0.0 and no alternatives",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/27972",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/27196",
+ "before": {
+  "tag": "b11774",
+  "ok": false,
+  "expected": "24 records, none wrong, with and without a draft model; wrong lists [position, token id, reported logprob, number of alternatives]",
+  "observed": {
+   "no_draft": {
+    "records": 24,
+    "wrong": [],
+    "drafted": 0,
+    "accepted": 0
+   },
+   "draft": {
+    "records": 24,
+    "wrong": [
+     [
+      1,
+      21,
+      0.0,
+      0
+     ],
+     [
+      2,
+      15,
+      0.0,
+      0
+     ],
+     [
+      3,
+      24,
+      0.0,
+      0
+     ],
+     [
+      4,
+      15,
+      0.0,
+      0
+     ],
+     [
+      5,
+      16,
+      0.0,
+      0
+     ],
+     [
+      6,
+      16,
+      0.0,
+      0
+     ],
+     [
+      7,
+      18,
+      0.0,
+      0
+     ],
+     [
+      8,
+      21,
+      0.0,
+      0
+     ],
+     [
+      9,
+      20,
+      0.0,
+      0
+     ],
+     [
+      10,
+      16,
+      0.0,
+      0
+     ],
+     [
+      11,
+      17,
+      0.0,
+      0
+     ],
+     [
+      12,
+      16,
+      0.0,
+      0
+     ],
+     [
+      13,
+      15,
+      0.0,
+      0
+     ],
+     [
+      14,
+      17,
+      0.0,
+      0
+     ],
+     [
+      15,
+      21,
+      0.0,
+      0
+     ],
+     [
+      16,
+      16,
+      0.0,
+      0
+     ],
+     [
+      17,
+      16,
+      0.0,
+      0
+     ],
+     [
+      18,
+      21,
+      0.0,
+      0
+     ],
+     [
+      19,
+      19,
+      0.0,
+      0
+     ],
+     [
+      20,
+      18,
+      0.0,
+      0
+     ],
+     [
+      21,
+      19,
+      0.0,
+      0
+     ],
+     [
+      22,
+      15,
+      0.0,
+      0
+     ],
+     [
+      23,
+      17,
+      0.0,
+      0
+     ]
+    ],
+    "drafted": 70,
+    "accepted": 4
+   }
+  }
+ },
+ "after": {
+  "tag": "b11776",
+  "ok": true,
+  "expected": "24 records, none wrong, with and without a draft model; wrong lists [position, token id, reported logprob, number of alternatives]",
+  "observed": {
+   "no_draft": {
+    "records": 24,
+    "wrong": [],
+    "drafted": 0,
+    "accepted": 0
+   },
+   "draft": {
+    "records": 24,
+    "wrong": [],
+    "drafted": 70,
+    "accepted": 4
+   }
+  }
+ },
+ "before_build": "version: 0.7.0-dev (build 11774, commit 4a45de4f2) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 0.7.0-dev (build 11776, commit ead9f3205) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

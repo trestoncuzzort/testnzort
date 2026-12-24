@@ -1,0 +1,11 @@
+{
+ "title": "Detokenizing deleted the space before punctuation for LFM2 and other vocabularies",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/30905",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/30940",
+ "fix_commit": "d88040c704c8855c497d46c20675a3d492f70f94",
+ "before": "b11813",
+ "after": "b11814",
+ "instrument": "mirror",
+ "family": "lfm2.5"
+}

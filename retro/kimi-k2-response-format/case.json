@@ -1,0 +1,11 @@
+{
+ "title": "response_format json_schema was silently ignored for models with the Kimi K2 chat template",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/35187",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/35194",
+ "fix_commit": "12dc2ba79a02b3e92235eed573d172ea9dc908d9",
+ "before": "b13623",
+ "after": "b13627",
+ "instrument": "dice",
+ "family": "kimi-k2"
+}

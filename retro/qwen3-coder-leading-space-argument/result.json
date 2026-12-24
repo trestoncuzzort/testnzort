@@ -1,0 +1,49 @@
+{
+ "case": "qwen3-coder-leading-space-argument",
+ "title": "Tagged tool calls: one leading space was cut from string arguments",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/23535",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24624",
+ "before": {
+  "tag": "b9642",
+  "ok": false,
+  "expected": [
+   [
+    "python",
+    {
+     "code": "    print(\"Hello, world!\")"
+    }
+   ]
+  ],
+  "observed": [
+   [
+    "python",
+    {
+     "code": "   print(\"Hello, world!\")"
+    }
+   ]
+  ]
+ },
+ "after": {
+  "tag": "b9644",
+  "ok": true,
+  "expected": [
+   [
+    "python",
+    {
+     "code": "    print(\"Hello, world!\")"
+    }
+   ]
+  ],
+  "observed": [
+   [
+    "python",
+    {
+     "code": "    print(\"Hello, world!\")"
+    }
+   ]
+  ]
+ },
+ "before_build": "version: 9642 (3686e9d64) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 9644 (a6dff7127) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

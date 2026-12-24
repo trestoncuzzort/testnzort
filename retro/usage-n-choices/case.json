@@ -1,0 +1,10 @@
+{
+ "title": "usage.completion_tokens counted only one choice when n > 1",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/29451",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/29486",
+ "fix_commit": "9a3b91c6801e68f412fcf1b6f8e153aa562b8536",
+ "before": "b11781",
+ "after": "b11782",
+ "instrument": "dice"
+}

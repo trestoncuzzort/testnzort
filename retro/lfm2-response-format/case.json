@@ -1,0 +1,11 @@
+{
+ "title": "LFM2.5 chat handler ignored response_format json_schema",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/24377",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24377",
+ "fix_commit": "d2462f8f7ac6d80070a587ffebf6cd73730f4280",
+ "before": "b9589",
+ "after": "b9590",
+ "instrument": "actor",
+ "family": "lfm2.5"
+}

@@ -1,0 +1,87 @@
+{
+ "case": "qwen3-coder-properties-with-oneof",
+ "title": "A tool schema with properties and a root oneOf could only be called with no arguments",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/33897",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/33927",
+ "before": {
+  "tag": "b13042",
+  "ok": false,
+  "expected": {
+   "with oneOf": [
+    [
+     "read_record",
+     {
+      "entity_id": "E123"
+     }
+    ]
+   ],
+   "without oneOf (control)": [
+    [
+     "read_record",
+     {
+      "entity_id": "E123"
+     }
+    ]
+   ]
+  },
+  "observed": {
+   "with oneOf": [
+    [
+     "read_record",
+     {}
+    ]
+   ],
+   "without oneOf (control)": [
+    [
+     "read_record",
+     {
+      "entity_id": "E123"
+     }
+    ]
+   ]
+  }
+ },
+ "after": {
+  "tag": "b13043",
+  "ok": true,
+  "expected": {
+   "with oneOf": [
+    [
+     "read_record",
+     {
+      "entity_id": "E123"
+     }
+    ]
+   ],
+   "without oneOf (control)": [
+    [
+     "read_record",
+     {
+      "entity_id": "E123"
+     }
+    ]
+   ]
+  },
+  "observed": {
+   "with oneOf": [
+    [
+     "read_record",
+     {
+      "entity_id": "E123"
+     }
+    ]
+   ],
+   "without oneOf (control)": [
+    [
+     "read_record",
+     {
+      "entity_id": "E123"
+     }
+    ]
+   ]
+  }
+ },
+ "before_build": "version: 1.1.1-dev (build 13042, commit 90a6562cd) | built with GNU 11.4.0 for Linux x86_64",
+ "after_build": "version: 1.1.1-dev (build 13043, commit 6606b17dd) | built with GNU 11.4.0 for Linux x86_64",
+ "holds": true
+}

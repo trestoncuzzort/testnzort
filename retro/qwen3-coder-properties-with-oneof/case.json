@@ -1,0 +1,11 @@
+{
+ "title": "A tool schema with properties and a root oneOf could only be called with no arguments",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/33897",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/33927",
+ "fix_commit": "6606b17dd38199a6320ea788536ab14007ebe60c",
+ "before": "b13042",
+ "after": "b13043",
+ "instrument": "actor",
+ "family": "qwen3-coder"
+}

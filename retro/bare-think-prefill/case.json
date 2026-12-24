@@ -1,0 +1,11 @@
+{
+ "title": "The reasoning arrived in content when the template ends its generation prompt with a bare <think>",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/24674",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/24674",
+ "fix_commit": "91c631b21d6e5d09e9c6659efdf6baeef5a44ddb",
+ "before": "b9985",
+ "after": "b9986",
+ "instrument": "actor",
+ "family": "nex-n2-mini"
+}
