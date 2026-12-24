@@ -785,6 +785,8 @@ def mirror_checks(run: Run):
                 r = srv.chat(body)
             view = message_view(r["choices"][0])
             text, want_reply = view["reasoning_content"] + view["content"], fam.decode(want[:period])
+            if len(want_ctx) > period:         # the reply starts in the middle of the prompt; some parsers trim its first white space
+                text, want_reply = text.lstrip(), want_reply.lstrip()
             run.judge(f"mirror.chat.{name}", title, [] if text == want_reply else [f"the reply differs: {_first_difference(want_reply, text)}"],
                       expected={"tokens": len(want_ctx), "text": want_text}, observed=text, request=body)
             run.judge(f"mirror.usage.{name}", "usage counts the tokens the model received and wrote", usage_faults(r.get("usage"), len(want_ctx), period),

@@ -1,84 +1,109 @@
 # testnzort
 
-**Known-answer tests for the software that runs language models.** testnzort builds three small models by hand, with no training, so that the right output of each is known before any engine runs it. One has a fixed next-token distribution. One reads its own prompt back. One replies with a script. An inference engine that serves these files has to reproduce the answers exactly, so "is this engine computing correctly?" gets a yes or a no on a laptop, with no real model in the way.
+**Known-answer tests for the software that runs language models.** testnzort builds four small models by hand, with no training, so that the right output of each is known before any engine runs it. One has a fixed next-token distribution. One has a distribution that depends on the last token. One reads its own prompt back. One replies with a script. An inference engine that serves these files has to reproduce the answers, so each check gets a yes or a no, with no real model in the way.
 
-These lines are from a real run against llama.cpp's server (release build b13642, on a laptop CPU):
+These lines are from a real run against llama.cpp's server (release build b13642, CPU):
 
 ```
-  PASS  dice.law.top_p-0.9.stated          top-p 0.9: probabilities the server states after its samplers  [largest difference 1.73e-08]
-  PASS  dice.law.top_p-0.9.drawn           top-p 0.9: 10000 tokens actually drawn  [chi-square 1.5 on 6 degrees of freedom, p = 0.959, impossible tokens drawn: 0]
-  PASS  mirror.chat.with-tool              the chat prompt the model received equals the reference rendering  [compared as text and as token ids]
-  FAIL  mirror.records.user-unicode        one probability record per generated token, each with that token's id  [records are missing or carry other ids]
+  PASS  dice.stated.top_p-0.895            top-p 0.895  [largest difference 1.7e-08]
+  PASS  draw.top_p-0.9                     top-p 0.9: 10000 drawn tokens fit the law  [chi-square 8.7 on 6 degrees of freedom, p = 0.19]
+  PASS  mirror.prompt.with-tool            the rendered prompt equals the reference, as text and as token ids
+  FAIL  mirror.records.user-unicode        one probability record per generated token, each with that token's id  [254 records for 256 generated tokens]
   PASS  actor.tool-call-escapes.stream     the streamed reply, joined, is what the scripted reply means
 
-98 passed, 1 failed, 0 could not run, 0 for information; 351.8 s
+198 passed, 10 failed, 0 could not run, 0 for information; 145.3 s
 ```
 
-The one failure is a real defect of that build: when a character such as an emoji is spread over several tokens, the server returns 254 probability records for 256 generated tokens. It was already reported upstream ([llama.cpp issue 31451](https://github.com/ggml-org/llama.cpp/issues/31451), open). testnzort did not know about it; the mirror model ran into it on its first full run. See [docs/findings.md](docs/findings.md).
+The ten failures have three causes, all in that build:
 
-**What it claims.** Every expected value follows from how an instrument is built, and the construction is written out in [docs/instruments.md](docs/instruments.md). `testnzort selfcheck` recomputes each instrument's function with a 60-line numpy forward pass and no engine. The model files hold the same tensors, bit for bit, and the same header fields as the files llama.cpp's own converter writes from the same weights ([tools/compare_with_converter.py](tools/compare_with_converter.py)). A sampling law is checked twice: against the probabilities the server states (to 2e-6), and against 10,000 tokens it actually draws (chi-square, fixed seeds, so a result repeats).
+- Probability records are lost for characters that are spread over several tokens, such as emoji. Already reported ([issue 31451](https://github.com/ggml-org/llama.cpp/issues/31451)).
+- Accented letters that arrive as letter plus accent are not composed, although the tokenizer asks for it. Known ([pull request 30708](https://github.com/ggml-org/llama.cpp/pull/30708)).
+- Integers above 2⁶³ − 1 in a tool definition reach the model as negative numbers. We found no earlier report of this one.
 
-**What it does not claim.** A pass means the engine was right on these checks. The instruments have no realistic weights, so they cannot show a fault that needs them: quantization error, a GPU kernel that is wrong on large matrices, an architecture other than plain Llama. No new engine bug has been found with it yet; the one defect it caught was already known. Today it drives one engine (llama.cpp's server, on CPU) with one tokenizer family (Qwen3). [Limits](#limits) has the full list.
+[docs/findings.md](docs/findings.md) has the details.
 
-**Status: milestone 1 of 7.** The three instruments, the llama.cpp driver, 99 checks, receipts and CI are done. Milestone 2 is next: for bugs that engines have already fixed, show that an instrument fails on the build before the fix and passes after it. [docs/design.md](docs/design.md) has the plan and the reasons.
+**What it claims.** Every expected value follows from how an instrument is built, or from the written definition of the chat template, the reply format or the sampler. None is recorded from an engine. The construction is written out in [docs/instruments.md](docs/instruments.md), and `testnzort selfcheck` recomputes it with a 60-line numpy forward pass and no engine. Sampling laws are checked against the probabilities the server states (to 2e-6) and against 10,000 tokens it really draws.
 
-## The three instruments
+**What it does not claim.** A pass means the engine was right on these checks. The instruments have no realistic weights, so they cannot show a fault that needs them: quantization error, a GPU kernel that is wrong on large matrices, an architecture other than plain Llama. [Limits](#limits) has the full list.
 
-All three are ordinary model files in the Llama architecture. They carry a real model family's tokenizer and chat template (Qwen3 today), so an engine treats them like a model of that family: same tokenizer code, same template, same reply parser.
+## The four instruments
+
+All are ordinary model files in the Llama architecture. They carry a real model family's tokenizer and chat template, so llama.cpp treats them like a model of that family: same tokenizer code, same template, same reply parser.
 
 | | What it computes | What it tests | Size |
 |---|---|---|---|
-| **dice** | The next-token distribution is one designed constant, whatever the context: ten digit tokens with probabilities 0.30, 0.20, 0.15, 0.10, 0.08, 0.06, 0.05, 0.03, 0.02, 0.01. The logits equal the stored values bit for bit. | Reported probabilities, every sampler setting, the order samplers run in, seeds, `n` > 1, streaming. | 1 layer, 25 MB |
-| **mirror** | After `L` layers it names the token that stood `L` places earlier, or the first token if there are not that many. Generating after a prompt therefore reads the whole prompt back, first token first. | What the model really received: chat template rendering, tokenization, special tokens, prompt caching, parallel slots, token counts. | 255 layers, 102 MB |
-| **actor** | The same register with layers that look 1, 2, 4, ... places back, so 8 layers reach 255 places. It repeats whatever the prompt holds 256 tokens back. A client decides the reply by where it writes it in its own message. | What the engine makes of a reply: tool-call parsing, reasoning blocks, stop strings, token limits, streamed against non-streamed. | 8 layers, 84 MB |
+| **dice** | The next-token distribution is one designed constant, whatever the context: ten digit tokens with probabilities 0.30, 0.20, 0.15, 0.10, 0.08, 0.06, 0.05, 0.03, 0.02, 0.01. The logits equal the stored values bit for bit. | Reported probabilities, every sampler setting, penalties, the order samplers run in, grammars, seeds, `n` > 1, streaming. | 1 layer, 25 MB |
+| **walk** | A dice with ten laws; the last token decides which one applies. | Whether each token is drawn from the right position's logits: long replies, parallel replies, draft models. | 1 layer, 25 MB |
+| **mirror** | After `L` layers it names the token that stood `L` places earlier, or the first token if there are not that many. Generating after a prompt therefore reads the whole prompt back. | What the model really received, through 255 layers of attention. | 255 layers, 102 MB |
+| **actor** | The same function from layers that look 1, 2, 4, ... places back, so 8 layers do the work of 255. A client decides the reply by where it writes it in its own message. | Chat template, tokenization, special tokens, prompt cache, parallel slots, token counts, tool-call parsing, reasoning blocks, stop strings, streaming. | 8 layers, 84 MB |
 
-No weight is trained. Each is set by a few lines of numpy, and building all three takes about two seconds.
+No weight is trained. Building all four takes a few seconds.
+
+Eight tokenizer families are supported: Qwen3, Qwen3.5, Qwen3-Coder, GLM-4.7, gpt-oss, Kimi K2 (its template on Qwen3's vocabulary), LFM2.5 and Nex-N2-mini. Between them they reach several of llama.cpp's reply parsers.
 
 ## Try it
 
-On Linux x64 with Python 3.10 or newer:
+On Linux x64 with Python 3.10 or newer (on Debian and Ubuntu, `python3-venv` as well):
 
 ```sh
 git clone https://github.com/trestoncuzzort/testnzort && cd testnzort
 python3 -m venv .venv && .venv/bin/pip install -e .
-.venv/bin/testnzort build        # fetches the Qwen3 tokenizer files (pinned, hash-checked), writes three GGUF files to out/
-.venv/bin/testnzort selfcheck    # the instruments against their designed functions, no engine
+.venv/bin/testnzort build        # fetches the Qwen3 tokenizer files (pinned, hash-checked), writes four GGUF files to out/
 bash tools/get-llama.sh b13642   # llama.cpp's own release build, into .cache/
-.venv/bin/testnzort run --llama-server .cache/llama-b13642/llama-server --receipt receipt.json
+.venv/bin/testnzort run --llama-server .cache/llama-b13642/llama-server --jobs 4 --known known/llama.cpp-b13642.json --receipt receipt.json
 ```
 
-The run takes about six minutes on a 16-core laptop; most of that is the 255-layer mirror. `--only dice,actor` finishes in about two. `receipt.json` holds every check with the request sent, the expected value and what came back.
+The run takes six to seven minutes on a 10-core laptop and two and a half on a 16-thread server with `--jobs 8`; most of it is drawing tokens and the 255-layer mirror. `--only dice,actor` takes about a minute. `testnzort selfcheck` checks the instruments without any engine in about a minute and a half.
 
-To test another build, point `--llama-server` at its binary. `--known FILE` names failures that are expected for a build, so that CI fails only on a new one, or when a listed one starts to pass; [known/llama.cpp-b13642.json](known/llama.cpp-b13642.json) is the list for b13642.
+`receipt.json` holds every check with the request, the expected value and what came back. `--known FILE` names the failures that are expected for a build and what each looks like, so that CI fails only on a new one, or when a listed one starts to pass. For another model family, add `--family NAME --out out-NAME` to `build` and `--models out-NAME` to `run`.
+
+To test another engine, start it on one of the instruments and give its address:
+
+```sh
+.venv/bin/testnzort build --hf                                             # also writes Hugging Face folders
+vllm serve out/actor-qwen3-hf --dtype float32 --reasoning-parser qwen3 --enable-auto-tool-choice --tool-call-parser hermes
+.venv/bin/testnzort run --url http://127.0.0.1:8000 --engine vllm --only mirror,actor
+```
+
+Only the checks that use the OpenAI-style chat API run this way.
 
 ## What a run checks
 
-**With the dice.** The probabilities the server reports for the next token equal the designed ones, on the native and the chat endpoint. Then, for each sampler setting (none, temperature 0.7 and 2, top-k 3, top-p 0.9, min-p 0.25, a chain of three, a logit bias): the probabilities the server states after its sampler chain equal the law, and 10,000 drawn tokens fit it. Top-p and temperature are applied in the documented order. The same seed repeats a sample and another seed changes it. Temperature 0 picks the most likely token every time. A streamed sample equals the non-streamed one. `n = 2` gives two different samples numbered 0 and 1.
+**dice.** The probabilities the server reports equal the designed ones, on `/completion`, chat and streamed chat, at every position. For 36 requests with different sampler settings the probabilities it states after its samplers equal the law: temperatures, top-k, top-p and min-p on both sides of a boundary, logit bias, repeat, presence and frequency penalties, and combinations.
 
-**With the mirror.** Prompts given as token lists come back exactly, for lengths from 1 to more than the register holds. For four chat requests (system and user, Unicode, three turns, a tool definition) the prompt the model received equals the reference rendering of the family's template, token for token; `usage.prompt_tokens` equals the number of tokens read back; and there is one probability record per generated token. Forty-eight requests over four parallel slots, with the prompt cache on and shared prefixes, each read back their own prompt.
+**draw.** For ten laws, 10,000 drawn tokens fit. Neighbouring draws are independent. A grammar cuts the law without bending it. The same seed repeats a sample and another changes it. Top-p and temperature are applied in the documented order.
 
-**With the actor.** Fifteen scripted replies: plain text, Unicode, a code block, JSON that must stay text when no tool is declared, tool calls (one, two, with arguments that have leading spaces, escapes, an empty string, a closing tag inside a string), text before a tool call, a reasoning block before text and before a tool call, a stop string, a token limit. For each: the model emitted exactly the scripted tokens, the parsed reply means what the script says, the streamed reply joined together means the same, and the two are equal.
+**walk.** Twelve greedy steps show the right token and the right law at each. Ten thousand drawn tokens follow the law of the token before. Seeded replies are the same alone and four at a time.
 
-## What it has found
+**mirror.** Nine chat requests (system prompt, Unicode, several turns, white space, decomposed accents, tools, an earlier tool call, earlier reasoning, very large integers) reach the model exactly as the reference renders them, as text and as token ids. The token counts are right, and there is one probability record per token. Forty-eight requests over four slots with the prompt cache on each read back their own prompt.
 
-One defect, already known: [llama.cpp issue 31451](https://github.com/ggml-org/llama.cpp/issues/31451), dropped probability records for characters that span several tokens. The mirror reproduces it in seconds with no real model.
+**actor.** Scripted replies: 16 written by hand from the Qwen3 format, and 10 that each family's own chat template writes (8 or 9 for families whose template refuses some). For each: the model wrote exactly the script, the parsed reply means what the script says, the streamed reply means the same, and `usage` and `finish_reason` are right.
 
-One difference in meaning between two engines, which is documented behaviour on both sides and not a bug: for the same request, `temperature: 2, top_p: 0.9`, llama.cpp cuts by top-p first and then applies the temperature, and Hugging Face transformers does it the other way round. With the dice, 7 tokens can come out of llama.cpp and 8 out of transformers.
+**state.** The reply survives context shifts. A prompt saved to disk and restored continues correctly. A draft model changes nothing but the speed.
 
-| Same dice, same request | top-p first, then temperature | temperature first, then top-p |
+## Results so far
+
+| Engine | Checks | Result |
 |---|---|---|
-| llama.cpp server b13642 | fits (p = 0.93) | refuted (p = 8e-149) |
-| transformers 5.27.1 `generate` | refuted (699 impossible tokens in 10,000) | fits (p = 0.60) |
+| llama.cpp b13642, server, CPU | all 208 | 198 pass; 10 fail for the three reasons above |
+| vLLM 0.35.0, NVIDIA L4 | prompts and replies | 103 of 104 pass; the failure is [known](https://github.com/vllm-project/vllm/issues/45167). Its sampling is unchecked |
+| SGLang 1.0.1, NVIDIA L4 | all chat checks | 116 of 116 pass |
+| Ollama 0.40.25, CPU | all chat checks | 101 of 112 pass |
+| llama-cpp-python 0.3.38, CPU | sampling and replies | sampling: 9 of 10 pass. Without options for it, it returns tool calls and reasoning as plain text |
 
-Numbers and how to reproduce them: [docs/findings.md](docs/findings.md).
+These are results for the Qwen3 family; [docs/findings.md](docs/findings.md#5-other-engines) explains each failure. On llama.cpp the other seven families were run as well. Their failures have the same three causes and no others; gpt-oss has none.
+
+**Known bugs.** 21 bugs that llama.cpp has already fixed are written as cases that fail on the build before the fix and pass on the build after it: [`retro/`](retro).
+
+**Planted faults.** A proxy that changes one thing at a time in what passes between the suite and a correct engine: 101 of 102 such faults are noticed. The one that is not, tokens drawn at temperature 0.72 instead of 0.7, is too small for 10,000 draws to show ([findings](docs/findings.md#7-do-the-checks-notice-faults)).
 
 ## Limits
 
-- **One engine, one family, CPU.** Only llama.cpp's server is driven, with the Qwen3 tokenizer and template, and it was run on Linux x64 CPUs only. Other engines and reply formats are milestones 3 and 4.
-- **No realistic weights.** The instruments exercise the forward pass, the tokenizer, the template, the samplers, the cache and the parsers. They say nothing about how an engine handles a real model's numbers: quantized weights, half precision on a GPU, large matrix kernels.
-- **One architecture.** Plain Llama blocks with rotary positions. Bugs that live in sliding-window attention, recurrent or hybrid state, or vision towers are out of reach until instruments exist in those architectures.
-- **Statistics have a floor.** 10,000 draws cannot see a deviation much below one percent of probability mass. The stated-probability checks are exact, but they trust what the server reports about itself.
-- **Expected replies are written by hand.** For the scripted cases the expected parse comes from the reply format's definition. Where the format leaves something open, such as blank lines around a block, the comparison ignores it.
+- **No realistic weights.** The instruments exercise the forward pass, the tokenizer, the template, the samplers, the cache and the parsers. They say nothing about how an engine handles a real model's numbers: quantized weights, half precision, large matrix kernels.
+- **One architecture.** Plain Llama blocks with rotary positions. Bugs that live in sliding-window attention, mixture-of-experts layers, recurrent or hybrid state, or vision towers are out of reach.
+- **llama.cpp gets the most checks.** The sampler, state and token-id checks need its own endpoints. Other engines get the chat checks only, and were tried with the Qwen3 family only. llama.cpp itself was run on CPUs only.
+- **Statistics have a floor.** 10,000 draws can miss a shift of one to two percent of probability between likely tokens. The stated-probability checks are exact, but they trust what the server reports about itself.
+- **Some expected replies are written by hand**, from the definition of the reply format. One line break next to a block may be left in or taken out. Where the format settles nothing, such as a closing tag inside a string, the result is reported and not judged.
 - **The actor needs room.** A scripted reply and what the template adds after the message must fit in 256 tokens.
 - **The reference renderer is a reimplementation.** Expected chat prompts come from the family's own Jinja template rendered as Hugging Face transformers does; three prompts are pinned against transformers' output in the tests.
 
@@ -92,11 +117,13 @@ Numbers and how to reproduce them: [docs/findings.md](docs/findings.md).
 
 ## Layout
 
-- `src/testnzort/instruments.py`: the three builders. `refmodel.py`: the numpy forward pass. `laws.py`: what each sampler must do to a known distribution.
-- `src/testnzort/suite.py`: the checks. `cases.py`: the scripted replies. `actor.py`: how a script is placed in a prompt.
-- `docs/`: the construction with its arithmetic, the design and plan, the findings.
-- `research/`: leads collected before building (known engine bugs to reproduce); not yet verified.
+- `src/testnzort/instruments.py`: the builders. `refmodel.py`: the numpy forward pass. `laws.py`: what each sampler must do to a known distribution. `stats.py`: the tests on drawn tokens.
+- `src/testnzort/suite.py`: the checks. `cases.py`: the scripted replies. `actor.py`: how a script is placed in a prompt. `families/`: where each family's tokenizer files come from.
+- `retro/`: known bugs, each with its script and outcome. `known/`: failures expected for a build.
+- `tools/`: the runner for known bugs, the fault-injecting proxy, the comparison with llama.cpp's converter.
+- `docs/`: the construction with its arithmetic, the design and where it stands, the findings.
+- `research/`: leads collected before building; not verified, except those that became cases in `retro/`.
 
 ## License
 
-Apache-2.0. The tokenizer files are fetched from the Qwen3 model repository (Apache-2.0) at a pinned revision and are not part of this repository.
+Apache-2.0. The tokenizer files and chat templates are fetched from their publishers' repositories at pinned revisions and are not part of this repository; `src/testnzort/families/` names the license of each.

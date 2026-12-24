@@ -1,12 +1,12 @@
 # How the instruments are built
 
-Each instrument is a model file in the plain Llama architecture: token embedding, a stack of blocks (RMS norm, self-attention with rotary positions, RMS norm, gated MLP, both with residual connections), a final RMS norm and an output matrix. No weight is trained. This page gives each construction and the arithmetic that makes its output known in advance. The code is [`src/testnzort/instruments.py`](../src/testnzort/instruments.py); `testnzort selfcheck` and the unit tests recompute everything below with the numpy forward pass in [`refmodel.py`](../src/testnzort/refmodel.py).
+Each instrument is a model file in the plain Llama architecture: token embedding, a stack of blocks (RMS norm, self-attention with rotary positions, RMS norm, gated MLP, both with residual connections), a final RMS norm and an output matrix. No weight is trained. This page gives each construction and the arithmetic that makes its output known in advance. The code is [`src/testnzort/instruments.py`](../src/testnzort/instruments.py). `testnzort selfcheck` builds the models again and compares what the numpy forward pass in [`refmodel.py`](../src/testnzort/refmodel.py) makes of them with the functions described here. It tests the construction; that the files on disk hold the same tensors is shown separately ([The model files](#the-model-files)).
 
-All three set `rms_norm_eps` to 0, every norm gain to 1 and every MLP matrix to 0, so a block changes the stream only through attention.
+All four set every norm gain to 1 and every MLP matrix to 0, so a block changes the stream only through attention. In all four the stream has a mean square of exactly 1 where a norm reads it, so the norm changes nothing. `rms_norm_eps` is 1e-30: added to 1 it vanishes in 32-bit and 64-bit floats, and llama.cpp builds of 2024 refuse to start with an epsilon of 0.
 
 ## Dice
 
-The dice has one block and a stream of width 16.
+The dice has one block with one attention head and a stream of width 16. (PyTorch's attention kernels take no head narrower than 16.)
 
 - Every embedding row is all ones.
 - Every matrix of the block is zero.
@@ -22,12 +22,21 @@ Only one term of the sum is not zero, and adding zero is exact in floating point
 
 The −40 floor matters at high temperature. At temperature 1 the 151,659 floor tokens hold 6e-13 of the probability together. At temperature 2 each one's logit is halved and together they hold 1.1e-4, about one draw in ten thousand. The laws in [`laws.py`](../src/testnzort/laws.py) carry the floor tokens along, so that draw is expected rather than counted against the engine.
 
+## Walk
+
+The walk is a dice with a memory of one token. After face `c` the law is the dice's own, moved round by `3·c` places; after any other token it is the dice's own. It is for faults that a constant law cannot show: a token sampled from the logits of the wrong position, a draft model whose guesses leak into the result, replies that mix when several are generated at once.
+
+- A token's embedding is a row of a 16 × 16 Hadamard matrix `H`, whose entries are all +1 or −1. Which row depends on the token's class: the face it is, or "not a face". The mean square is 1, so the norm changes nothing, and the block adds zero.
+- The output matrix is `L·H / 16`, where `L[token, class]` is the designed logit.
+
+`H·Hᵀ = 16·I`, so the logits are `L[:, class]`. The designed logits are rounded to multiples of 2⁻¹⁰. Every term of the sum is then a multiple of 2⁻¹⁴ and no larger than 40, which a 32-bit float holds exactly, and so is every partial sum. The logits therefore equal the design bit for bit, in any order of summation.
+
 ## Registers: the mirror and the actor
 
 Both are shift registers. The stream has 64 entries:
 
 ```
-[ c, c, ..., c | b1, b2, ..., b18 ]
+[ 1, 1, ..., 1 | b1, b2, ..., b18 ]
   46 constants   the carried token, as 18 bits written as -1 / +1
 ```
 
@@ -55,7 +64,9 @@ carried(t)  ←  carried(t) + carried(t − o) − carried(t)  =  carried(t − 
 
 ### Reading the output
 
-The last norm passes the carried bits to the output matrix. The row of token `y` holds `β` times the code of the token that reads back as `y`, with `β = 20`. If the stream carries token `x`, the row that matches gets `18·β = 360` and every other row differs in at least one bit and gets at most `16·β = 320`. The model's top token therefore leads by exactly 40 logits. At temperature 1 the chance that a sampler draws any other token is below `10^−15`, so the reply is the script under any ordinary sampler setting, not only under greedy decoding.
+The last norm passes the carried bits to the output matrix. The row of token `y` holds `β` times the code of the token that reads back as `y`, with `β = 20`. If the stream carries token `x`, the row that matches gets `18·β = 360` and every other row differs in at least one bit and gets at most `16·β = 320`. The model's top token therefore leads by exactly 40 logits, and at temperature 1 the chance that a sampler draws any other token is below `10^−12`. The reply is the script under any ordinary temperature, top-k, top-p or min-p.
+
+A repetition penalty is different. It divides the positive logit of a token that the prompt already holds, and the scripted token is always in the prompt: the lead becomes `360/r − 320`, which is 7.3 at `r = 1.1` and negative above `r = 1.125`. Requests to a register must leave the penalties off.
 
 ### Stand-ins for special tokens
 
@@ -65,33 +76,28 @@ A model that reads back `<|im_end|>` would end its own turn, and one that reads 
 special token s  →  stand-in A(s)  →  stand-in B(s)  →  s
 ```
 
-A special token in the context is read back as the character `A(s)`, which is harmless. Writing the character `B(s)` in a prompt makes the model emit the real special token. Every other token reads back as itself. The stand-ins are rare single-character tokens, chosen per tokenizer and checked: the `B` set, the filler and the separator must tokenize alone next to typical neighbours and next to themselves ([`tok.py`](../src/testnzort/tok.py)).
+A special token in the context is read back as the character `A(s)`, which is harmless. Writing the character `B(s)` in a prompt makes the model emit the real special token. Every other token reads back as itself. This holds for the first `2P` generated tokens. After that the model reads back its own stand-ins and starts to emit real special tokens, end-of-turn among them, so the checks that generate for longer use prompts without special tokens. The builder refuses a map that is not a permutation. The stand-ins are rare single-character tokens, chosen per tokenizer and checked: the `B` set, the filler and the separator must tokenize alone next to typical neighbours and next to themselves ([`tok.py`](../src/testnzort/tok.py)).
 
 ### The mirror: unit offsets, exact everywhere
 
-The mirror has `P − 1` layers, each with offset 1, and constants `c = 1`.
+The mirror has `P − 1` layers, each with offset 1.
 
-At position 0 the head with offset 1 has nothing before it to look at. Attention is causal, so position 0 is the only position it can see, and it reads its own carried token back: nothing changes. At every other position the wanted position exists. By induction, after `L` layers the stream at position `t` carries token `max(t − L, 0)`. So when the mirror generates after a prompt of `n ≤ P` tokens, it emits the first token `P + 1 − n` times and then the rest of the prompt in order. The length of that first run gives `n`, and the whole prompt can be read back (`mirror_decode`).
+At position 0 the head with offset 1 has nothing before it to look at. Attention is causal, so position 0 is the only position it can see, and it reads its own carried token back: nothing changes. At every other position the wanted position exists. By induction, after `L` layers the stream at position `t` carries token `max(t − L, 0)`. So when the mirror generates after a prompt of `n ≤ P` tokens, it emits the first token `P + 1 − n` times and then the rest of the prompt in order. The length of that first run gives `n`, and the whole prompt can be read back (`mirror_decode`), with one gap: a prompt that begins with several equal tokens reads back like one that begins with a single one, so the number of prompt tokens the engine reports is checked as well.
 
-With `c = 1` every entry of the stream is +1 or −1. Its mean square is exactly 1, so RMS norm is exactly the identity. An attention weight of `1 − 10^−21` rounds to 1 and the leaked `10^−21` rounds away when added to ±1, so the entries are still exactly ±1 after each layer. Nothing drifts with depth: after 255 layers the lead of the top token is 40.0 to the last bit, and a unit test asserts that with `==`.
+Every entry of the stream is +1 or −1. Its mean square is exactly 1, so RMS norm is exactly the identity. An attention weight of `1 − 10^−21` rounds to 1 and the leaked `10^−21` rounds away when added to ±1, so the entries are still exactly ±1 after each layer. Nothing drifts with depth: `selfcheck` requires the lead of the top token to be 40.0 to the last bit after 255 layers.
 
-### The actor: doubling offsets, defined after a full period
+### The actor: doubling offsets, the same function
 
-The actor has `k` layers with offsets 1, 2, 4, ..., `2^(k−1)`, which add up to `P − 1` with `P = 2^k`. Eight layers give `P = 256`. It computes the same function as a mirror of 255 layers with about one thirtieth of the layers, with one difference: a layer with offset `o` has nothing to look at when `t < o`, and there is no clean fallback. Position `t` is *defined* after layer `i` only if `t ≥ 2^(i+1) − 1`. After all layers the positions from `P − 1` on are defined, and there the stream carries token `t − (P − 1)`.
+The actor has `k` layers with offsets 1, 2, 4, ..., `2^(k−1)`, which add up to `P − 1` with `P = 2^k`. Eight layers give `P = 256`. It computes the same function as a mirror of 255 layers, at every position, with about one thirtieth of the layers.
 
-Undefined positions hold mixtures, and they must not disturb defined ones. A defined position's own target is always defined one layer earlier (`t − 2^i ≥ 2^i − 1`), so the only way to go wrong is an undefined position that draws attention away from the target. Its score depends on the length of its key, and RMS norm sets that length:
+**Why, also near the start of the prompt.** Let `D` be the sum of the offsets of the layers so far. Claim: position `t` carries token `max(t − D, 0)`. Before the first layer `D = 0` and this is true. The next offset is `o = D + 1`.
 
-- Nothing ever writes to the 46 constants; a layer writes only to the carried entries. So the mean square of any position is at least that of its constants alone, `46·c²/64`.
-- A defined position has mean square `(46·c² + 18)/64`.
-- After the norm, the constant of an undefined position is therefore at most `sqrt((46·c² + 18)/(46·c²))` times the constant of a defined one, and its key is at most that much longer. A large carried part only makes the key shorter.
+- For `t ≥ o` the wanted position `t − o` exists. All keys have the same length, so it wins by the margin computed above, and `t` receives token `max(t − o − D, 0)`.
+- For `t < o` the wanted position does not exist. The head can only see positions `0` to `t`, and `t ≤ D`, so all of them carry token 0. An average of equal codes is that code, whatever the weights are.
 
-With `c = 1` that factor is 1.1795, and `1.1795 × 0.8857 > 1`: an undefined position right next to the target could win. With `c = 4` the factor is 1.0122, so no other position can score above `1.0122 × 0.8857 × 500 = 448.2`, and the target leads by at least 51.8. The values at undefined positions pass through the norm as well, so each entry is at most `√64 = 8` in size and what leaks through a weight of `e^−51.8` is far below float resolution.
+So the claim holds after the layer, and no mixture of different tokens ever forms, for any prompt. The argument needs each offset to be at most 1 plus the sum of the earlier ones; the builder refuses anything else.
 
-The builder uses `c = 4` for the actor and refuses any setting for which this bound leaves a lead under 40 (`disturbance_bound`, `pointer_margin`). With `c = 1` no hostile prompt tried so far makes the actor fail, but there is no proof, so it is not used.
-
-Constants of 4 mean the norm is no longer the identity: it divides by `sqrt(11.78125)`. The head output gain and the output matrix are scaled by the same number to undo it. The carried entries are then ±1 to float accuracy rather than exactly, which is harmless over eight layers.
-
-`selfcheck` runs the actor on eight prompts built to make the early positions as disturbing as possible (a token alternating with its bitwise complement, blocks that cancel, and so on) and checks all 4,104 defined positions.
+At early positions the average of equal codes is ±1 to float accuracy, not exactly, so the actor's lead is 40 to about one part in a million there. `selfcheck` runs it on eight prompts built to be as disturbing as possible (a token alternating with its bitwise complement, blocks that cancel, and so on) and checks all 6,144 positions.
 
 ## Scripting a reply with the actor
 
@@ -112,17 +118,19 @@ Before any parsed result is judged, the suite checks the raw facts: it renders t
 
 ## The model files
 
-`testnzort build` writes GGUF directly with the `gguf` library. For all three instruments the result has the same tensors, bit for bit, and the same header fields as the file llama.cpp's own `convert_hf_to_gguf.py` writes from the same weights saved as a Hugging Face folder (`testnzort build --hf`, then [`tools/compare_with_converter.py`](../tools/compare_with_converter.py)); the only differences are the model name and three `testnzort.*` fields that record the instrument's kind, digest and parameters.
+`testnzort build` writes GGUF directly with the `gguf` library. [`tools/compare_with_converter.py`](../tools/compare_with_converter.py) compares the result with the file that llama.cpp's own `convert_hf_to_gguf.py` writes from the same weights saved as a Hugging Face folder (`testnzort build --hf`). For all eight families and all four instruments the two have the same tensors, bit for bit, and the same header fields. The comparison leaves out the model name, the size label and the `testnzort.*` fields that record the instrument's kind, digest and parameters. For Nex-N2-mini the converter also writes `general.basename` and `general.finetune`, which it reads from the model's name.
+
+The build is deterministic. The sha256 of the four Qwen3 files are pinned in the tests, and three different machines have produced the same bytes.
 
 ## Numbers
 
-| | dice | mirror | actor |
-|---|---|---|---|
-| layers | 1 | 255 | 8 |
-| stream width | 16 | 64 | 64 |
-| parameters | 4,854,864 | 24,015,936 | 19,558,080 |
-| file size | 25 MB | 102 MB | 84 MB |
-| lead of the right token | by design | 40 logits, exact | 40 logits |
-| attention lead of the wanted position | none needed | 57.1 of 500 | at least 51.8 of 500 |
+| | dice | walk | mirror | actor |
+|---|---|---|---|---|
+| layers | 1 | 1 | 255 | 8 |
+| stream width | 16 | 16 | 64 | 64 |
+| parameters | 4,854,864 | 4,854,864 | 24,015,936 | 19,558,080 |
+| file size | 25 MB | 25 MB | 102 MB | 84 MB |
+| logits | equal to the design bit for bit | equal to the design bit for bit | lead of 40, exact | lead of 40 |
+| attention lead of the wanted position | none needed | none needed | 57.1 of 500 | 57.1 of 500 |
 
-Almost all parameters are the embedding and output matrices, which have one row per token of the 151,669-token Qwen3 vocabulary.
+Most parameters are the embedding and output matrices, which have one row per token of the 151,669-token Qwen3 vocabulary. In the mirror 19% are in the blocks.

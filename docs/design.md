@@ -10,40 +10,41 @@ Cryptography solved the same problem long ago with known-answer tests: inputs wh
 
 ## Principles
 
-1. **Known by construction.** An expected value comes from how the instrument is built, never from running some engine once and recording what it said. The construction is short enough to check by reading ([instruments.md](instruments.md)) and is recomputed by a separate 60-line forward pass.
-2. **Real code paths.** The instruments are ordinary model files in an architecture every engine supports, with a real family's tokenizer and chat template. An engine picks its template handling and reply parser from those, so it treats an instrument exactly as it treats a model of that family.
+1. **Known in advance.** An expected value comes from how the instrument is built, or from the written definition of the chat template, the reply format or the sampler. It is never recorded from an engine. The construction is short enough to check by reading ([instruments.md](instruments.md)) and is recomputed by a separate 60-line forward pass.
+2. **Real code paths.** The instruments are ordinary model files in the Llama architecture, with a real family's tokenizer and chat template. llama.cpp picks its template handling and reply parser from those, so it treats an instrument as it treats a model of that family; vLLM and SGLang are told the parser on their command line.
 3. **One layer at a time.** A check says which part failed. The scripted cases first verify the raw tokens the model emitted and only then judge the parsed reply; the sampler checks compare both what the server states and what it draws.
-4. **One answer, many paths.** The same request sent streamed and not, on different endpoints, with `n` of 1 and 2, with the cache on and off, alone and beside other requests, must give the one known answer. Bugs that engines have fixed cluster where two paths disagree.
-5. **Receipts.** Every check records the request, the expected value and what came back, in one JSON file that can be attached to a bug report and replayed.
+4. **One answer, many paths.** The same request sent streamed and not, on different endpoints, with `n` of 1 and 2, with the cache on and off, alone and beside other requests, must give the one known answer.
+5. **Receipts.** Every check records the request, the expected value and what came back, in one JSON file that can be attached to a bug report.
 6. **Small.** No GPU, no training, no download of model weights. Building takes seconds and a full run minutes on a laptop.
 7. **Say what was not shown.** A pass is a statement about these checks. The limits are in the README, not in a footnote.
 
 ## Decisions
 
 - **Hand-built, not trained.** The first prototype of the scripted model was trained: a 19.7M-parameter model taught in under a minute to answer five trigger words with five fixed replies. It worked through llama.cpp's server, also after quantization. It was dropped for the actor, which needs no training, can be told any reply per request, and is the same file every time it is built.
-- **Plain Llama blocks.** Every engine loads them, and the path from a Hugging Face folder to GGUF for this architecture is the most travelled one.
+- **Plain Llama blocks.** Every engine tried so far loads them, and the path from a Hugging Face folder to GGUF for this architecture is the most travelled one.
 - **GGUF written directly.** The builder needs numpy and the small `gguf` library, not PyTorch or a converter run. The output is checked to be identical to the converter's.
 - **32-bit floats only.** The dice's guarantee is bit-exact logits, which a quantized file cannot give. Quantized variants would be separate instruments with their own, weaker statements.
 - **Qwen3 first.** Its tokenizer files are Apache-2.0, and one template covers three parser features: ChatML turns, JSON tool calls in `<tool_call>` tags, and `<think>` reasoning blocks.
-- **Constants of 4 in the actor.** With constants of 1 the undefined early positions could in principle draw attention away from a defined one; with 4 they provably cannot. The proof is in [instruments.md](instruments.md).
-- **Text before token ids.** Where a check can be made on returned text, it is, and token ids are used when the server provides them. That keeps the suite usable on old builds, which is what milestone 2 needs.
-- **A p-value floor of 1e-4 with fixed seeds.** A sampling law is refuted only below that, or by a single token the law makes impossible. Seeds are fixed, so a build gives the same verdict every time.
+- **Text before token ids.** Where a check can be made on returned text, it is, and token ids are used when the server provides them. That keeps the suite usable on old builds, which the known-bug cases need.
+- **A p-value floor of 1e-4 with fixed seeds.** A sampling law is refuted only below that, or by a single token the law makes impossible. llama.cpp repeats a seeded sample, so a build gives the same verdict every time.
+- **The checks are tested too.** `tools/run_mutants.py` puts a proxy between the suite and a correct engine, plants one fault at a time and asks whether a check notices. A fault counts as caught only if the same check passes without it.
+- **Known failures are described, not just named.** A list of failures expected for a build says what each looks like. A failure at the same check that looks different is reported as new.
 
-## Plan
+## Where it stands
 
-1. **Instruments and one engine.** Done: dice, mirror, actor; llama.cpp server on CPU; 99 checks; receipts; CI.
-2. **Known bugs.** For bugs engines have already fixed, a case that fails on the build before the fix and passes after it. This is the test of whether the instruments catch what real users hit. Leads are in [`research/`](../research); none is reproduced yet.
-3. **More reply formats.** Tokenizer families and templates beyond Qwen3, each of which selects another parser in the engine.
-4. **More engines.** Ollama, llama-cpp-python, vLLM, SGLang, mistral.rs, and transformers as a reference point.
-5. **Instruments with state.** A dice whose distribution depends on the last token, for repetition penalties; target and draft pairs for speculative decoding; adapters; context shift; saving and restoring the cache; grammar-constrained sampling laws.
-6. **Other architectures.** Sliding-window and hybrid models, where engines' cache bugs recur.
-7. **A self-test for users.** One command that produces a receipt to paste into a bug report.
+1. **Instruments and one engine.** Done: dice, walk, mirror, actor; llama.cpp's server; receipts; CI.
+2. **Known bugs.** Done for now: 21 bugs that llama.cpp has fixed, each with a script that fails on the build before the fix and passes on the build after it ([`retro/`](../retro)).
+3. **More reply formats.** Eight tokenizer families, with cases derived from each family's own chat template.
+4. **More engines.** The chat checks run against vLLM, SGLang, Ollama and llama-cpp-python, with the Qwen3 family. Not done: vLLM's sampling, mistral.rs, and the other families on these engines.
+5. **State.** A law that depends on the last token, penalties, grammar-constrained laws, a draft model, context shift, saving and restoring a slot. Not done: adapters.
+6. **Other architectures.** Not started. Sliding-window, hybrid and mixture-of-experts models need instruments of their own.
+7. **A self-test for users.** `testnzort run` with a receipt does the work today. A single command that fetches everything, for people who do not use Python, does not exist.
 
 ## Risks
 
 - **Engines accept fixes, not test suites.** The realistic way for this to matter is as a source of bug reports that come with an exact reproduction, and of regression tests that need no real model.
 - **Many reported wrong-output bugs need a GPU or a real model's numbers.** The instruments cannot see those.
-- **If probing engines with these instruments for two weeks finds no bug that was not already known, the instruments are a regression-test kit for a narrow need.** The README will say so if that is how it turns out.
+- **Few new bugs so far.** One defect found with the instruments seems not to have been reported before ([findings.md](findings.md), section 2). The rest was known. So far the instruments have shown their worth as a regression kit more than as a way to find new bugs.
 
 ## Related work
 
