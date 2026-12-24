@@ -1,4 +1,44 @@
 {
- "_build": "llama.cpp b13642 (commit b580dc116), Linux x64 CPU release binary",
- "mirror.records.user-unicode": "probability records are dropped for tokens that end inside a multi-byte character: https://github.com/ggml-org/llama.cpp/issues/31451 (open; fix proposed in pull request 31244)"
+ "_build": "llama.cpp b13642 (commit b580dc116), Linux x64 CPU release binary, family qwen3",
+ "_format": "check id -> why it fails, and a text the failure must contain; a failure that looks different is not excused",
+ "mirror.records.user-unicode": {
+  "why": "probability records are dropped for tokens that end inside a multi-byte character: https://github.com/ggml-org/llama.cpp/issues/31451 (open; fix proposed in pull request 31244)",
+  "observed": "254 records for 256"
+ },
+ "mirror.records.with-tool": {
+  "why": "probability records are dropped for tokens that end inside a multi-byte character: https://github.com/ggml-org/llama.cpp/issues/31451 (open; fix proposed in pull request 31244)",
+  "observed": "255 records for 256"
+ },
+ "mirror.records.decomposed": {
+  "why": "probability records are dropped for tokens that end inside a multi-byte character: https://github.com/ggml-org/llama.cpp/issues/31451 (open; fix proposed in pull request 31244)",
+  "observed": "255 records for 256"
+ },
+ "mirror.prompt.decomposed": {
+  "why": "the Qwen3 tokenizer composes accented letters (Unicode NFC) before it splits text; llama.cpp does that for one tokenizer family only: https://github.com/ggml-org/llama.cpp/pull/30708 (open) extends it to the others",
+  "observed": "the token ids differ"
+ },
+ "mirror.chat.decomposed": {
+  "why": "the Qwen3 tokenizer composes accented letters (Unicode NFC) before it splits text; llama.cpp does that for one tokenizer family only: https://github.com/ggml-org/llama.cpp/pull/30708 (open) extends it to the others",
+  "observed": "the reply differs: at character 243"
+ },
+ "mirror.usage.decomposed": {
+  "why": "the Qwen3 tokenizer composes accented letters (Unicode NFC) before it splits text; llama.cpp does that for one tokenizer family only: https://github.com/ggml-org/llama.cpp/pull/30708 (open) extends it to the others",
+  "observed": "prompt_tokens is 14, the model received 11"
+ },
+ "mirror.prompt.large-integers": {
+  "why": "integers above 9223372036854775807 reach the chat template as negative numbers; see docs/findings.md, section 2",
+  "observed": "got '-1}}}}}"
+ },
+ "mirror.chat.large-integers": {
+  "why": "integers above 9223372036854775807 reach the chat template as negative numbers; see docs/findings.md, section 2",
+  "observed": "the reply differs: at character 73"
+ },
+ "mirror.usage.large-integers": {
+  "why": "integers above 9223372036854775807 reach the chat template as negative numbers; see docs/findings.md, section 2",
+  "observed": "prompt_tokens is 165, the model received 184"
+ },
+ "mirror.records.large-integers": {
+  "why": "integers above 9223372036854775807 reach the chat template as negative numbers; see docs/findings.md, section 2",
+  "observed": "the records carry other token ids"
+ }
 }

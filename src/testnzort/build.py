@@ -4,7 +4,8 @@ from __future__ import annotations
 import json
 import os
 
-from . import __version__, instruments as I
+from . import __version__
+from . import instruments as I
 from .ggufio import write_gguf
 from .tok import Family, _sha256, make_glyphs
 
@@ -24,7 +25,7 @@ def dice_faces(fam: Family) -> dict[int, float]:
     return dict(zip(ids, DICE_PROBS))
 
 
-def build_all(fam: Family, out_dir: str, *, which=("dice", "mirror", "actor"), mirror_period: int = 256,
+def build_all(fam: Family, out_dir: str, *, which=("dice", "walk", "mirror", "actor"), mirror_period: int = 256,
               actor_period: int = 256, hf: bool = False) -> dict:
     os.makedirs(out_dir, exist_ok=True)
     glyphs = make_glyphs(fam)
@@ -33,6 +34,9 @@ def build_all(fam: Family, out_dir: str, *, which=("dice", "mirror", "actor"), m
     for kind in which:
         if kind == "dice":
             inst = I.build_dice(fam.vocab, dice_faces(fam), **fam.ids())
+            extra = {"face_text": DICE_FACES}
+        elif kind == "walk":
+            inst = I.build_walk(fam.vocab, dice_faces(fam), **fam.ids())
             extra = {"face_text": DICE_FACES}
         elif kind == "mirror":
             inst = I.build_mirror(fam.vocab, glyphs.cycle, period=mirror_period, **fam.ids())
@@ -50,7 +54,7 @@ def build_all(fam: Family, out_dir: str, *, which=("dice", "mirror", "actor"), m
                  "parameters": int(sum(a.size for a in inst.tensors.values())), "meta": {**inst.meta, **extra}}
         if hf:
             entry["hf_dir"] = name + "-hf"
-            I.save(inst, os.path.join(out_dir, name + "-hf"), fam.path, extra)
+            I.save(inst, os.path.join(out_dir, name + "-hf"), fam.path, extra, fam.chat_template)
         manifest["instruments"][kind] = entry
     with open(os.path.join(out_dir, "manifest.json"), "w") as f:
         json.dump(manifest, f, indent=1)

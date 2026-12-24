@@ -76,6 +76,7 @@ class Actor:
 
     def tail_from_readback(self, text: str) -> int:
         """Given the actor's reply to a filler-only message: how many tokens the template put after the message."""
+        text = text.lstrip("\n ")          # white space an engine's parser put in front is judged by the checks, not here
         lead = len(text) - len(text.lstrip(self.fill_ch))
         if lead <= 0 or lead >= self.period:
             raise ScriptError(f"calibration failed: reply starts with {lead} filler characters: {text[:60]!r}")
@@ -84,7 +85,7 @@ class Actor:
     def shape_key(self, body: dict) -> str:
         b = json.loads(json.dumps(body))
         b["messages"][-1]["content"] = ""
-        for k in ("stream", "max_tokens", "n", "seed", "stop", "logprobs", "top_logprobs", "stream_options"):
+        for k in ("stream", "max_tokens", "n", "seed", "stop", "logprobs", "top_logprobs", "stream_options", "temperature"):
             b.pop(k, None)
         return json.dumps(b, sort_keys=True)
 

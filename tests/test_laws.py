@@ -63,3 +63,51 @@ def test_goodness_of_fit_flags_impossible_draws_and_pools_rare_ones():
     assert f["outside"] == 1
     g = stats.goodness_of_fit([5000, 4999, 1], [0.5, 0.4999, 0.0001])
     assert g["outside"] == 0 and g["p"] > 0.5
+
+
+def test_the_most_likely_token_always_stays():
+    greedy = [1.0] + [0.0] * 9
+    for d in (L.temperature(BASE, 0), L.temperature(BASE, -1), L.top_p(BASE, 0), L.top_p(BASE, -1), L.min_p(BASE, 1.5), L.top_k(BASE, 1)):
+        assert close(d.faces, greedy) and d.other == 0
+    assert close(L.temperature(BASE, 0.001).faces, greedy)      # no underflow
+
+
+def test_a_threshold_on_a_boundary_is_refused():
+    for f, x in ((L.top_p, 0.5), (L.top_p, 0.89), (L.min_p, 0.5), (L.min_p, 0.1)):
+        with pytest.raises(ValueError):
+            f(BASE, x)
+
+
+def test_penalties():
+    d = L.penalties(BASE, {0: 2}, repeat=1.5)
+    assert abs(d.faces[0] / d.faces[1] - 0.30 ** 1.5 / 0.20) < 1e-9
+    e = L.penalties(BASE, {0: 2}, presence=0.5, frequency=0.25)
+    assert abs(e.faces[0] / e.faces[1] - 0.30 * math.exp(-1.0) / 0.20) < 1e-9
+
+
+def test_small_samples_are_not_a_verdict():
+    law = L.top_k(BASE, 3)
+    f = stats.goodness_of_fit([0, 0, 5] + [0] * 8, law.faces + [law.other])
+    assert not f["enough"]
+    assert stats.goodness_of_fit([3000, 2000, 1500] + [0] * 8, law.faces + [law.other])["enough"]
+
+
+def test_stray_rare_draws_are_seen():
+    hot = L.temperature(BASE, 2.0)                               # about one floor token is expected in 10,000 draws
+    faces = [round(10000 * p) for p in hot.faces]
+    assert stats.goodness_of_fit(faces + [2], hot.faces + [hot.other])["rare_p"] > 0.1
+    assert stats.goodness_of_fit(faces + [12], hot.faces + [hot.other])["rare_p"] < 1e-6
+
+
+def test_poisson_tail():
+    assert abs(stats.poisson_sf(1, 1.0) - (1 - math.exp(-1))) < 1e-12
+    assert abs(stats.poisson_sf(5, 2.0) - 0.052653) < 1e-5
+
+
+def test_pair_test_sees_repeated_draws():
+    import random
+    rng = random.Random(1)
+    fair = [[rng.choices(range(10), P)[0] for _ in range(10000)]]
+    twice = [[x for x in fair[0][:5000] for _ in (0, 1)]]
+    assert stats.pair_test(fair, P)["p"] > 1e-4
+    assert stats.pair_test(twice, P)["p"] < 1e-100

@@ -19,8 +19,11 @@ from tokenizers import AddedToken, Tokenizer
 #   files         file name -> sha256; every file is checked after download
 #   gguf_pre      the name llama.cpp uses for this tokenizer's pre-tokenizer
 #   license       licence of the tokenizer files
-#   chat_template (optional) name of a .jinja file in the same folder that replaces the tokenizer's own template,
-#                 for model families that share a vocabulary and differ in their reply format
+#   turn_ends     (optional) further tokens that end the assistant's turn, beside the tokenizer's eos_token
+#   strict_replies (optional) true when text outside the reply format is an error, so that a model that only reads its
+#                 prompt back cannot be used through a chat endpoint
+#   chat_template (optional) {"source": URL, "sha256": ..., "license": ...} of a template that replaces the
+#                 tokenizer's own, for model families that share a vocabulary and differ in their reply format
 _FAMILY_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)), "families")
 
 
@@ -49,15 +52,21 @@ def _sha256(path: str) -> str:
     return h.hexdigest()
 
 
+FAMILY_TEMPLATE = "family_template.jinja"
+
+
 def fetch_family(name: str, cache_dir: str) -> str:
     """Download a family's tokenizer files (once) and verify them. Returns the folder."""
     spec = family_spec(name)
     out = os.path.join(cache_dir, "tokenizers", name)
     os.makedirs(out, exist_ok=True)
-    for fname, digest in spec["files"].items():
+    wanted = [(fname, spec["source"] + fname, digest) for fname, digest in spec["files"].items()]
+    if spec.get("chat_template"):
+        wanted.append((FAMILY_TEMPLATE, spec["chat_template"]["source"], spec["chat_template"]["sha256"]))
+    for fname, url, digest in wanted:
         path = os.path.join(out, fname)
         if not os.path.exists(path):
-            req = urllib.request.Request(spec["source"] + fname, headers={"User-Agent": "known-answer-test-client"})
+            req = urllib.request.Request(url, headers={"User-Agent": "known-answer-test-client"})
             with urllib.request.urlopen(req, timeout=120) as r, open(path + ".part", "wb") as f:
                 f.write(r.read())
             os.replace(path + ".part", path)
@@ -85,6 +94,8 @@ class Family:
     gguf_pre: str
     config: dict = field(repr=False, default_factory=dict)
     raw: dict = field(repr=False, default_factory=dict)
+    turn_ends: tuple = ()
+    strict_replies: bool = False
 
     def encode(self, text: str) -> list[int]:
         return self.tok.encode(text, add_special_tokens=False).ids
@@ -146,20 +157,21 @@ def load_family(path: str, name: str | None = None) -> Family:
     name = name or os.path.basename(os.path.normpath(path))
     spec = family_spec(name) if os.path.exists(os.path.join(_FAMILY_DIR, name + ".json")) else {}
     if spec.get("chat_template"):
-        with open(os.path.join(_FAMILY_DIR, spec["chat_template"]), encoding="utf-8") as f:
+        with open(os.path.join(path, FAMILY_TEMPLATE), encoding="utf-8") as f:
             template = f.read()
     return Family(
         name=name, path=path, tok=tok, vocab=tok.get_vocab_size(with_added_tokens=True),
         added=[int(a["id"]) for a in added], added_text={int(a["id"]): a["content"] for a in added},
         added_special={int(a["id"]): bool(a.get("special")) for a in added},
         bos=bos, eos=eos, pad=pad if pad is not None else eos, eos_text=eos_text, chat_template=template or "",
-        gguf_pre=spec.get("gguf_pre", "default"), config=cfg, raw=raw)
+        gguf_pre=spec.get("gguf_pre", "default"), config=cfg, raw=raw,
+        turn_ends=(eos_text, *spec.get("turn_ends", ())), strict_replies=bool(spec.get("strict_replies")))
 
 
 _SYMBOL_BLOCKS = [(0x2200, 0x2300), (0x2500, 0x2580), (0x25A0, 0x2600), (0x2600, 0x2700)]   # rare symbols, as a last resort
 
 
-def _candidates(fam: "Family"):
+def _candidates(fam: Family):
     for cp in range(0x80, 0x10000):
         if unicodedata.category(chr(cp)).startswith("N"):
             yield chr(cp)

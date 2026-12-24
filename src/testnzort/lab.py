@@ -35,7 +35,8 @@ class Lab:
 
     def server(self, kind: str, *, args: tuple = (), slots: int = 2, ctx: int = 4096, jinja: bool = True) -> LlamaServer:
         entry = self.manifest["instruments"][kind]
-        return LlamaServer(self.binary, os.path.join(self.models, entry["gguf"]), slots=slots, ctx=ctx, args=args, jinja=jinja,
+        threads = 1 if entry["layers"] == 1 else min(4, os.cpu_count() or 1)
+        return LlamaServer(self.binary, os.path.join(self.models, entry["gguf"]), slots=slots, ctx=ctx, args=args, jinja=jinja, threads=threads,
                            log_path=os.path.join(self.work, f"server-{kind}.log"))
 
     def gguf(self, kind: str) -> str:

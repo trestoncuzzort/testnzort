@@ -39,26 +39,60 @@ def chi2_sf(stat: float, dof: int) -> float:
     return math.exp(-x + a * math.log(x) - gln) * h
 
 
+def poisson_sf(k: int, mean: float) -> float:
+    """P(X >= k) for a Poisson count with this mean."""
+    if k <= 0:
+        return 1.0
+    if mean <= 0:
+        return 0.0
+    term = math.exp(-mean + k * math.log(mean) - math.lgamma(k + 1))
+    total, i = 0.0, k
+    while term > 0 and (i < mean or term > total * 1e-17):
+        total += term
+        i += 1
+        term *= mean / i
+    return min(1.0, total)
+
+
+MIN_EXPECTED = 5.0      # a category expected fewer times than this does not follow the chi-square approximation
+
+
 def goodness_of_fit(counts: list[int], expected: list[float]) -> dict:
     """Pearson chi-square of observed counts against expected probabilities.
 
     Categories with expected probability 0 are not part of the statistic; any draw that lands in one is counted in
-    `outside`, and a single such draw refutes the law on its own. Categories expected fewer than 5 times are pooled
-    into one.
+    `outside`, and a single such draw refutes the law on its own. Categories expected fewer than 5 times are pooled;
+    if the pool itself is expected fewer than 5 times it joins the smallest regular category. Pooling can hide a few
+    stray draws of a very rare token, so the pooled count is also tested by itself, against its Poisson tail
+    (`rare_p`). `enough` is False when the sample is too small to tell anything: fewer than two categories are left
+    although the law has more.
     """
     n = sum(counts)
-    stat, cats, outside = 0.0, 0, 0
-    pool_c, pool_e = 0, 0.0
-    for c, e in zip(counts, expected):
-        if e <= 0:
-            outside += c
-        elif n * e < 5:
-            pool_c, pool_e = pool_c + c, pool_e + e
+    outside = sum(c for c, e in zip(counts, expected) if e <= 0)
+    live = [(c, e) for c, e in zip(counts, expected) if e > 0]
+    cats = sorted(([c, e] for c, e in live if n * e >= MIN_EXPECTED), key=lambda x: -x[1])
+    rare = [(c, e) for c, e in live if n * e < MIN_EXPECTED]
+    rare_c, rare_e = sum(c for c, _ in rare), sum(e for _, e in rare)
+    if rare:
+        if n * rare_e >= MIN_EXPECTED or not cats:
+            cats.append([rare_c, rare_e])
         else:
-            stat += (c - n * e) ** 2 / (n * e)
-            cats += 1
-    if pool_e > 0:
-        stat += (pool_c - n * pool_e) ** 2 / (n * pool_e)
-        cats += 1
-    dof = max(cats - 1, 1)
-    return {"n": n, "chi2": stat, "dof": dof, "p": chi2_sf(stat, dof), "outside": outside}
+            cats[-1][0] += rare_c
+            cats[-1][1] += rare_e
+    stat = sum((c - n * e) ** 2 / (n * e) for c, e in cats) if n else 0.0
+    dof = max(len(cats) - 1, 0)
+    return {"n": n, "chi2": stat, "dof": dof, "p": chi2_sf(stat, dof), "outside": outside,
+            "rare_p": poisson_sf(rare_c, n * rare_e) if rare else 1.0, "enough": n > 0 and (len(cats) > 1 or len(live) == 1)}
+
+
+def pair_test(sequences: list[list[int]], probs: list[float]) -> dict:
+    """Are neighbouring draws independent? Chi-square of the counts of (draw i, draw i + 1), over disjoint pairs, against
+    the product of their probabilities. `sequences` hold category indexes; other draws (None) end a pair."""
+    k = len(probs)
+    counts = [0] * (k * k)
+    for seq in sequences:
+        for a, b in zip(seq[0::2], seq[1::2]):
+            if a is not None and b is not None:
+                counts[a * k + b] += 1
+    total = sum(probs)
+    return goodness_of_fit(counts, [a * b / total ** 2 for a in probs for b in probs])

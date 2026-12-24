@@ -45,6 +45,15 @@ def _has_nfc(node) -> bool:
     return any(_has_nfc(n) for n in node.get("normalizers", []))
 
 
+def _pair_template(node) -> bool:
+    """Does the tokenizer have a template for text pairs? The converter then writes add_sep_token."""
+    if not node:
+        return False
+    if node.get("type") == "TemplateProcessing":
+        return bool(node.get("pair"))
+    return any(_pair_template(n) for n in node.get("processors", []))
+
+
 def _unpermute(w: np.ndarray, heads: int) -> np.ndarray:
     """Hugging Face pairs rotary dimension i with i + head_dim/2; GGUF pairs 2i with 2i + 1."""
     return w.reshape(heads, 2, w.shape[0] // heads // 2, *w.shape[1:]).swapaxes(1, 2).reshape(w.shape)
@@ -91,7 +100,8 @@ def write_gguf(inst: Instrument, fam: Family, path: str, name: str, extra_meta: 
     w.add_quantization_version(2)
 
     tokens, types, merges = vocab_fields(fam)
-    w.add_bool("tokenizer.ggml.add_space_prefix", bool(fam.config.get("add_prefix_space", False)))
+    if fam.config.get("add_prefix_space") is not None:
+        w.add_bool("tokenizer.ggml.add_space_prefix", bool(fam.config["add_prefix_space"]))
     w.add_tokenizer_model("gpt2")
     w.add_tokenizer_pre(fam.gguf_pre)
     w.add_token_list(tokens)
@@ -104,6 +114,8 @@ def write_gguf(inst: Instrument, fam: Family, path: str, name: str, extra_meta: 
         w.add_uint32(f"tokenizer.ggml.{field_name}_token_id", token_id)
     w.add_add_bos_token(bool(fam.config.get("add_bos_token", False)))
     w.add_add_eos_token(bool(fam.config.get("add_eos_token", False)))
+    if _pair_template(fam.raw.get("post_processor")):
+        w.add_bool("tokenizer.ggml.add_sep_token", False)
     if fam.chat_template:
         w.add_chat_template(fam.chat_template)
     if _has_nfc(fam.raw.get("normalizer")):

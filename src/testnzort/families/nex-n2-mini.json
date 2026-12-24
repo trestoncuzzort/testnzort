@@ -1,0 +1,10 @@
+{
+ "source": "https://huggingface.co/nex-agi/Nex-N2-mini/resolve/ca218dcb1fbe05f84d1807d180cb5d9bcb1c5c93/",
+ "license": "Apache-2.0",
+ "gguf_pre": "qwen35",
+ "files": {
+  "tokenizer.json": "87a7830d63fcf43bf241c3c5242e96e62dd3fdc29224ca26fed8ea333db72de4",
+  "tokenizer_config.json": "e98f1901ac6f0adff67b1d540bfa0c36ac1a0cf59eb72ed78146ef89aafa1182",
+  "chat_template.jinja": "0ce947a61b6e34c108269eeaa5c74c975cd65269aac6c67331d663d57faa0f93"
+ }
+}

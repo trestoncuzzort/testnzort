@@ -1,0 +1,10 @@
+{
+ "source": "https://huggingface.co/LiquidAI/LFM2.5-1.2B-Instruct/resolve/b9d816ab510f9a28dca37cb182e9da8b0226e13c/",
+ "license": "LFM Open License v1.0",
+ "gguf_pre": "lfm2",
+ "files": {
+  "tokenizer.json": "df1d8d5ec5d091b460562ffd545e4a5e91d17d4a0db7ebe733be34ed374377bd",
+  "tokenizer_config.json": "2a52ec012d3df831ba434b081bef3726a6ee22501f062ad8353c557a0cfa0d01",
+  "chat_template.jinja": "ba551d58630afa3190b1be3602e28301f3d2e9bbac978dfc49d6d825171648b6"
+ }
+}

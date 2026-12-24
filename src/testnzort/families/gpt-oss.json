@@ -1,0 +1,15 @@
+{
+ "source": "https://huggingface.co/openai/gpt-oss-20b/resolve/6cee5e81ee83917806bbde320786a8fb61efebee/",
+ "license": "Apache-2.0",
+ "gguf_pre": "gpt-4o",
+ "files": {
+  "tokenizer.json": "0614fe83cadab421296e664e1f48f4261fa8fef6e03e63bb75c20f38e37d07d3",
+  "tokenizer_config.json": "9279e942392b742d633c7adbb89ebe002c98399db8926a7af5125c726f404070",
+  "chat_template.jinja": "a4c9919cbbd4acdd51ccffe22da049264b1b73e59055fa58811a99efbd7c8146"
+ },
+ "turn_ends": [
+  "<|call|>",
+  "<|end|>"
+ ],
+ "strict_replies": true
+}

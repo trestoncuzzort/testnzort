@@ -1,8 +1,11 @@
 """Scripted-reply cases: a raw model reply, the request it answers, and what a correct server must return.
 
-The expectations follow from the reply format of the family, not from any engine's behaviour. `content` and
-`reasoning` are compared after stripping surrounding whitespace unless the case sets exact=True, because the formats
-do not define what happens to the blank lines around a block. Arguments are compared as JSON values.
+There are two sources. QWEN3 is written by hand from the reply format of the Qwen3 family. `round_trips` works for every
+family: it takes a finished assistant turn, lets the family's own chat template write it, and uses that text as the
+model's reply. An engine that parses the format must give the same turn back.
+
+Text is compared exactly when a case sets exact=True. Otherwise the one line break that a format puts next to a block
+may be left in. Arguments are compared as JSON values, with their types.
 """
 from __future__ import annotations
 
@@ -43,9 +46,12 @@ QWEN3 = [
      "reply": call("run_python", '{"code": "    print(\\"Hello, world!\\")\\n"}'),
      "expect": {"content": "", "tool_calls": [("run_python", {"code": "    print(\"Hello, world!\")\n"})], "finish": "tool_calls"}},
     {"id": "tool-call-escapes", "messages": USER, "tools": [WRITE],
-     "reply": call("write_file", '{"path": "C:\\\\temp\\\\a b.txt", "text": "line 1\\nline 2\\tindented \\"quoted\\" \\u00e9 </tool_call> end", "mode": 420, "backup": false}'),
-     "expect": {"content": "", "tool_calls": [("write_file", {"path": "C:\\temp\\a b.txt", "text": "line 1\nline 2\tindented \"quoted\" é </tool_call> end", "mode": 420, "backup": False})],
+     "reply": call("write_file", '{"path": "C:\\\\temp\\\\a b.txt", "text": "line 1\\nline 2\\tindented \\"quoted\\" \\u00e9 end", "mode": 420, "backup": false}'),
+     "expect": {"content": "", "tool_calls": [("write_file", {"path": "C:\\temp\\a b.txt", "text": "line 1\nline 2\tindented \"quoted\" é end", "mode": 420, "backup": False})],
                 "finish": "tool_calls"}},
+    {"id": "tool-call-tag-in-string", "messages": USER, "tools": [RUN], "advice": "the format does not say whether a closing tag inside a string ends the call",
+     "reply": call("run_python", '{"code": "print(1) # </tool_call> end"}'),
+     "expect": {"content": "", "tool_calls": [("run_python", {"code": "print(1) # </tool_call> end"})], "finish": "tool_calls"}},
     {"id": "tool-call-empty-string", "messages": USER, "tools": [WRITE],
      "reply": call("write_file", '{"path": "", "text": ""}'),
      "expect": {"content": "", "tool_calls": [("write_file", {"path": "", "text": ""})], "finish": "tool_calls"}},
@@ -60,8 +66,82 @@ QWEN3 = [
     {"id": "think-then-tool-call", "messages": USER, "tools": [WEATHER],
      "reply": "<think>\nI need the weather tool.\n</think>\n\n" + call("get_weather", '{"city": "Rome"}'),
      "expect": {"reasoning": "I need the weather tool.", "content": "", "tool_calls": [("get_weather", {"city": "Rome"})], "finish": "tool_calls"}},
-    {"id": "stop-string", "messages": USER, "reply": "alpha beta HALT gamma delta", "params": {"stop": ["HALT"]},
+    {"id": "stop-string", "messages": USER, "reply": "alpha beta HALT gamma delta", "params": {"stop": ["HALT"]}, "made": None,
      "expect": {"content": "alpha beta ", "finish": "stop"}, "exact": True},
-    {"id": "max-tokens", "messages": USER, "reply": "one two three four five six seven eight nine ten", "params": {"max_tokens": 4},
+    {"id": "max-tokens", "messages": USER, "reply": "one two three four five six seven eight nine ten", "params": {"max_tokens": 4}, "made": 4,
      "expect": {"content": "one two three four", "finish": "length"}, "exact": True},
 ]
+
+
+EDIT = {"type": "function", "function": {
+    "name": "edit_file", "description": "Edit a file.",
+    "parameters": {"type": "object", "properties": {"path": {"type": "string"}, "text": {"type": "string"}, "line": {"type": "integer"},
+                                                    "keep": {"type": "boolean"}}, "required": ["path"]}}}
+
+
+def _turn(content="", reasoning="", calls=()):
+    turn = {"role": "assistant", "content": content}
+    if reasoning:
+        turn["reasoning_content"] = turn["thinking"] = reasoning          # gpt-oss's template reads `thinking`
+    if calls:
+        turn["tool_calls"] = [{"id": f"functions.{n}:{i}", "type": "function", "function": {"name": n, "arguments": a}} for i, (n, a) in enumerate(calls)]
+    return turn
+
+
+_THOUGHT = "The user wants this done. I check twice."
+TURNS = [
+    ("text", _turn("The answer is 42, as always.")),
+    ("think-text", _turn("Hello there, it is done.", _THOUGHT)),
+    ("call", _turn(calls=[("get_weather", {"city": "Oslo"})])),
+    ("think-call", _turn("", _THOUGHT, [("get_weather", {"city": "São Paulo", "unit": "°C"})])),
+    ("call-types", _turn("", _THOUGHT, [("edit_file", {"path": "a b.txt", "line": 420, "keep": False})])),
+    ("call-code", _turn("", _THOUGHT, [("edit_file", {"path": "x.py", "text": "def f(x):\n    return \"a\" + x  # 1 < 2 & 3 > 2"})])),
+    ("call-indent", _turn("", _THOUGHT, [("edit_file", {"path": "x.py", "text": "    indented"})])),
+    ("call-empty-string", _turn("", _THOUGHT, [("edit_file", {"path": "", "line": 1})])),
+    ("call-no-arguments", _turn("", _THOUGHT, [("list_files", {})])),
+    ("two-calls", _turn("", _THOUGHT, [("get_weather", {"city": "Oslo"}), ("get_weather", {"city": "Lima"})])),
+]
+LIST = {"type": "function", "function": {"name": "list_files", "description": "List files.",
+                                         "parameters": {"type": "object", "properties": {"path": {"type": "string"}}}}}
+
+
+def round_trips(fam) -> tuple[list[dict], list[tuple[str, str]]]:
+    """(cases, [(id, why it does not apply)]) from the family's own chat template."""
+    import json
+
+    from .chat import render
+    cases, skipped = [], []
+    user = [{"role": "user", "content": "go"}]
+    for name, turn in TURNS:
+        cid = "round-trip-" + name
+        calls = [(c["function"]["name"], c["function"]["arguments"]) for c in turn.get("tool_calls", [])]
+        used = {n for n, _ in calls}
+        tools = [t for t in (WEATHER, EDIT, LIST) if t["function"]["name"] in used] or None
+        try:
+            prompt = render(fam, user, tools=tools)
+            full = render(fam, user + [turn], tools=tools, add_generation_prompt=False)
+        except Exception as e:  # noqa: BLE001  the template refuses the turn
+            skipped.append((cid, f"the template raises {type(e).__name__}: {e}"[:160]))
+            continue
+        if not full.startswith(prompt):
+            skipped.append((cid, "the template does not write such a turn after its own generation prompt"))
+            continue
+        reply = full[len(prompt):].rstrip("\n")
+        for end in sorted(fam.turn_ends, key=len, reverse=True):
+            if reply.endswith(end):
+                reply = reply[:-len(end)]
+                break
+        if any(reply.count(n) < sum(m == n for m, _ in calls) for n in used):
+            skipped.append((cid, "the template does not write every tool call of the turn"))
+            continue
+        thought = turn.get("reasoning_content", "")
+        expect = {"content": turn["content"], "reasoning": thought if thought and thought in reply else "", "finish": "tool_calls" if calls else "stop"}
+        if calls:
+            expect["tool_calls"] = [(n, json.loads(json.dumps(a))) for n, a in calls]
+        cases.append({"id": cid, "messages": [{"role": "user", "content": ""}], "reply": reply, "expect": expect, **({"tools": tools} if tools else {})})
+    return cases, skipped
+
+
+def cases_for(fam) -> list[dict]:
+    cases = round_trips(fam)[0]
+    return QWEN3 + cases if fam.name == "qwen3" else cases

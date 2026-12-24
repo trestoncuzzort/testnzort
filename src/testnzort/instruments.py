@@ -4,17 +4,16 @@ Nothing here is trained. Every weight is set by hand, with numpy, so that the mo
 advance. The functions are simple on purpose: an inference engine that serves these files must reproduce them
 exactly, and anything else is the engine's doing, not the model's.
 
-Three instruments:
+Four instruments:
 
 ``dice``     The next-token distribution is one designed constant, whatever the context.
+``walk``     The next-token distribution depends on the last token only: a dice with ten sides and ten laws.
 ``mirror``   A shift register made of layers that each look exactly one position back. After L layers the model
              names the token that stood L positions earlier (or the first token, when there are not L earlier
              ones). Generating after a prompt therefore reads the whole prompt back, from its first token.
-``actor``    The same register built from layers that look 1, 2, 4, ... positions back, so 8 layers give a delay
-             of 255. It is only defined once 255 tokens precede it, and it is about thirty times faster. It says
-             whatever the prompt carries at the right distance, which makes it a scripted model with no training.
-             Its constants are 4 instead of 1, so that the undefined early positions cannot disturb the defined
-             ones (see `disturbance_bound`).
+``actor``    The same function from layers that look 1, 2, 4, ... positions back, so 8 layers do the work of 255
+             and it is about thirty times faster. It says whatever the prompt carries at the right distance, which
+             makes it a scripted model with no training.
 
 See docs/instruments.md for the construction and its arithmetic.
 """
@@ -38,9 +37,11 @@ USED_PAIRS = 6         # the six highest rotary frequencies carry the position p
 SCORE = 500.0          # attention score at the wanted offset
 BETA = 20.0            # output logit per matching code bit; the top-1 margin of a register model is 2 * BETA
 CONTEXT = 8192         # positions the pointer arithmetic is checked for; written into the model as its context size
-MIRROR_CONST = 1.0     # every entry of the stream is +1 or -1: RMS norm is exactly the identity, in any float format
-ACTOR_CONST = 4.0      # larger constants bound what undefined early positions can do; see disturbance_bound()
+NORM_EPS = 1e-30       # every stream has a mean square of 1, and 1 + 1e-30 is 1 in 32-bit and 64-bit floats; engines
+                       # of 2024 refuse an epsilon of 0
 DICE_HIDDEN = 16
+HEADS_FLAT = 1          # one head of width 16: PyTorch's attention kernels take no head narrower than that
+WALK_GRID = 2.0 ** -10 # the walk's logits are multiples of this, which makes its sums exact in 32-bit floats
 DICE_FLOOR = -40.0     # logit of every token that is not a face of the dice
 
 
@@ -58,25 +59,9 @@ def pointer_profile(max_distance: int) -> np.ndarray:
     return np.cos(np.outer(d, rope_theta()[:USED_PAIRS])).mean(axis=1)
 
 
-def pointer_margin(context: int = CONTEXT, boost: float = 1.0) -> float:
-    """Smallest gap, in attention-score units, between the wanted position and any other position in the context.
-
-    `boost` is the largest factor by which another position's key can be longer than designed (see
-    `disturbance_bound`); 1.0 when every position is clean.
-    """
-    return float(SCORE * (1.0 - boost * pointer_profile(context).max()))
-
-
-def disturbance_bound(const: float, bits: int) -> float:
-    """Largest factor by which the key of an undefined position can exceed the key of a defined one.
-
-    RMS norm divides a position's stream by its root mean square. A defined position holds `HIDDEN - bits` constants
-    of size `const` and `bits` carried entries of size 1. An undefined position holds the same constants and anything
-    in the carried entries, so its mean square is at least that of the constants alone; its normalised constants,
-    and with them its key, are at most this much longer. A longer carried part only makes the key shorter.
-    """
-    nc = HIDDEN - bits
-    return math.sqrt((nc * const * const + bits) / (nc * const * const))
+def pointer_margin(context: int = CONTEXT) -> float:
+    """Smallest gap, in attention-score units, between the wanted position and any other position in the context."""
+    return float(SCORE * (1.0 - pointer_profile(context).max()))
 
 
 def code_bits(vocab: int) -> int:
@@ -109,11 +94,11 @@ class Instrument:
         return h.hexdigest()
 
 
-def _config(vocab, hidden, layers, heads, eps, bos, eos, pad, max_pos=CONTEXT):
+def _config(vocab, hidden, layers, heads, bos, eos, pad, max_pos=CONTEXT):
     return {
         "architectures": ["LlamaForCausalLM"], "model_type": "llama", "vocab_size": int(vocab), "hidden_size": hidden,
         "intermediate_size": 8, "num_hidden_layers": layers, "num_attention_heads": heads, "num_key_value_heads": heads,
-        "head_dim": hidden // heads, "hidden_act": "silu", "max_position_embeddings": max_pos, "rms_norm_eps": eps,
+        "head_dim": hidden // heads, "hidden_act": "silu", "max_position_embeddings": max_pos, "rms_norm_eps": NORM_EPS,
         "rope_theta": ROPE_BASE, "tie_word_embeddings": False, "attention_bias": False, "attention_dropout": 0.0,
         "mlp_bias": False, "initializer_range": 0.02, "use_cache": True, "torch_dtype": "float32",
         "bos_token_id": bos, "eos_token_id": eos, "pad_token_id": pad,
@@ -121,7 +106,7 @@ def _config(vocab, hidden, layers, heads, eps, bos, eos, pad, max_pos=CONTEXT):
 
 
 def _blank_layers(tensors, layers, hidden, inter=8):
-    z = lambda *s: np.zeros(s, np.float32)  # noqa: E731
+    z = lambda *s: np.zeros(s, np.float32)
     for i in range(layers):
         p = f"model.layers.{i}."
         for n in ("q", "k", "v", "o"):
@@ -137,7 +122,7 @@ def _blank_layers(tensors, layers, hidden, inter=8):
 def build_dice(vocab: int, faces: dict[int, float], *, bos, eos, pad, floor: float = DICE_FLOOR) -> Instrument:
     """A model whose next-token logits are log(faces[token]) for the faces and `floor` for every other token.
 
-    Token embeddings are all-ones, the single block is all-zero, RMS norm of all-ones (eps 0) is all-ones, and the
+    Token embeddings are all-ones, the single block is all-zero, RMS norm of all-ones is all-ones, and the
     output matrix holds the designed logits in column 0. So logits[i] equals the stored float32 value bit for bit,
     in any order of summation.
     """
@@ -152,10 +137,54 @@ def build_dice(vocab: int, faces: dict[int, float], *, bos, eos, pad, floor: flo
     for tok, p in faces.items():
         head[tok, 0] = math.log(p)
     t["lm_head.weight"] = head
-    cfg = _config(vocab, h, 1, 2, 0.0, bos, eos, pad)
+    cfg = _config(vocab, h, 1, HEADS_FLAT, bos, eos, pad)
     meta = {"faces": {str(k): v for k, v in faces.items()}, "floor": floor,
             "logits": {str(k): float(head[k, 0]) for k in faces}}
     return Instrument("dice", cfg, t, meta)
+
+
+def hadamard(n: int) -> np.ndarray:
+    """Sylvester's matrix: n rows of +1 and -1, any two of them orthogonal. n is a power of two."""
+    h = np.ones((1, 1), np.float32)
+    while h.shape[0] < n:
+        h = np.block([[h, h], [h, -h]])
+    return h
+
+
+def build_walk(vocab: int, faces: dict[int, float], *, bos, eos, pad, floor: float = DICE_FLOOR, step: int = 3) -> Instrument:
+    """A dice with a memory of one token. After face c the law is the dice's own, moved round by `step` * c places;
+    after any token that is not a face it is the dice's own.
+
+    A token's embedding is one row of a Hadamard matrix, chosen by its class (the face it is, or "other"), so every
+    entry is +1 or -1 and RMS norm changes nothing. The output matrix is L H / 16, with L[token, class] the designed
+    logit, and H H^T = 16 I gives logits = L[:, class]. The designed logits are rounded to multiples of 2^-10, so each
+    term of the sum is a multiple of 2^-14 below 40 in size and the sum is exact in 32-bit floats in any order.
+    """
+    toks, probs = list(faces), list(faces.values())
+    k, h = len(toks), DICE_HIDDEN
+    if k + 1 > h or math.gcd(step, k) != 1:
+        raise ValueError("too many faces, or a step that does not give every face its own law")
+    H = hadamard(h)
+    logit = [round(math.log(p) / WALK_GRID) * WALK_GRID for p in probs]
+    law = np.full((vocab, h), floor, np.float32)           # designed logit of each token after each class
+    for c in range(h):
+        shift = step * c if c < k else 0
+        for i, tok in enumerate(toks):
+            law[tok, c] = logit[(i - shift) % k]
+    cls = np.full(vocab, k)
+    cls[toks] = np.arange(k)
+    t: dict[str, np.ndarray] = {"model.embed_tokens.weight": H[cls].astype(np.float32)}
+    _blank_layers(t, 1, h)
+    t["lm_head.weight"] = (law.astype(np.float64) @ H / h).astype(np.float32)
+    cfg = _config(vocab, h, 1, HEADS_FLAT, bos, eos, pad)
+    meta = {"faces": {str(k_): v for k_, v in faces.items()}, "floor": floor, "step": step, "logits": logit}
+    return Instrument("walk", cfg, t, meta)
+
+
+def walk_logits(meta: dict, last: int | None) -> list[float]:
+    """The designed logits of the faces, in face order, after face number `last` (None: after any other token)."""
+    base, k = meta["logits"], len(meta["logits"])
+    return [base[(i - meta["step"] * last) % k] if last is not None else base[i] for i in range(k)]
 
 
 def glyph_cycle(special: list[int], glyphs_a: list[int], glyphs_b: list[int]) -> dict[int, int]:
@@ -168,35 +197,40 @@ def glyph_cycle(special: list[int], glyphs_a: list[int], glyphs_b: list[int]) ->
     """
     if len(glyphs_a) < len(special) or len(glyphs_b) < len(special):
         raise ValueError("not enough stand-in characters for the special tokens")
+    n = len(special)
+    if len({*special, *glyphs_a[:n], *glyphs_b[:n]}) != 3 * n:
+        raise ValueError("the special tokens and their two sets of stand-ins must all be different")
     out = {}
     for s, a, b in zip(special, glyphs_a, glyphs_b):
         out[s], out[a], out[b] = a, b, s
     return out
 
 
-def build_register(vocab: int, offsets: list[int], cycle: dict[int, int], *, const: float, bos, eos, pad, kind: str) -> Instrument:
+def build_register(vocab: int, offsets: list[int], cycle: dict[int, int], *, bos, eos, pad, kind: str) -> Instrument:
     """A shift register: layer i replaces the carried token at position t by the one carried at t - offsets[i].
 
     Stream of a position = [constants | code of the carried token]. The embedding sets the carried token to the
     position's own token. Head 0 of each layer points `offset` positions back and adds that position's carried
     code; head 1 points at the position itself and subtracts its own carried code. Queries and keys are built from
     one constant and the rotary position code only, so where a head looks never depends on the text.
+
+    A position closer to the start than `offset` has nothing to look back to. Because each offset is at most one more
+    than the sum of the offsets before it, every position such a head can see carries the first token at that moment,
+    so whatever it averages is the first token again: after all layers position t carries token max(t - delay, 0).
     """
+    if not offsets or any(o < 1 or o > 1 + sum(offsets[:i]) for i, o in enumerate(offsets)):
+        raise ValueError(f"offsets {offsets[:8]} leave early positions without a defined token")
     bits = code_bits(vocab)
     nc = HIDDEN - bits
     carry = nc
     codes = token_codes(vocab)
     theta = rope_theta()
-    rms = math.sqrt((nc * const * const + bits) / HIDDEN)             # of a defined position; exactly 1 when const is 1
-    amp = math.sqrt(SCORE * math.sqrt(HEAD_DIM) / USED_PAIRS) * rms / const
-    boost = disturbance_bound(const, bits) if max(offsets) > 1 else 1.0  # unit shifts have no undefined positions
-    margin = pointer_margin(CONTEXT, boost)
-    if margin < 40.0:
-        raise ValueError(f"pointer margin {margin:.1f} is too small")
+    amp = math.sqrt(SCORE * math.sqrt(HEAD_DIM) / USED_PAIRS)
+    margin = pointer_margin(CONTEXT)
 
     t: dict[str, np.ndarray] = {}
     emb = np.zeros((vocab, HIDDEN), np.float32)
-    emb[:, :nc] = const
+    emb[:, :nc] = 1.0
     emb[:, carry:] = codes
     t["model.embed_tokens.weight"] = emb
     _blank_layers(t, len(offsets), HIDDEN)
@@ -211,31 +245,35 @@ def build_register(vocab: int, offsets: list[int], cycle: dict[int, int], *, con
                 wk[base + j + PAIRS, 0] = amp * math.sin(theta[j] * target)
             for r in range(bits):
                 wv[base + r, carry + r] = 1.0
-                wo[carry + r, base + r] = gain * rms
+                wo[carry + r, base + r] = gain
     head_w = np.zeros((vocab, HIDDEN), np.float32)
     readback = np.arange(vocab)
     for src, dst in cycle.items():
         readback[src] = dst
-    head_w[readback, carry:] = BETA * rms * codes                # token readback[x] is emitted when the carry holds x
+    if len(set(readback.tolist())) != vocab:
+        raise ValueError("the read-back map is not a permutation of the vocabulary")
+    head_w[readback, carry:] = BETA * codes                # token readback[x] is emitted when the carry holds x
     t["lm_head.weight"] = head_w
-    cfg = _config(vocab, HIDDEN, len(offsets), HEADS, 0.0, bos, eos, pad)
-    meta = {"offsets": offsets, "delay": int(sum(offsets)), "period": int(sum(offsets)) + 1, "bits": bits, "const": const,
+    cfg = _config(vocab, HIDDEN, len(offsets), HEADS, bos, eos, pad)
+    meta = {"offsets": offsets, "delay": int(sum(offsets)), "period": int(sum(offsets)) + 1, "bits": bits,
             "cycle": {str(k): int(v) for k, v in cycle.items()}, "pointer_margin": margin, "output_margin": 2 * BETA,
             "context": CONTEXT}
     return Instrument(kind, cfg, t, meta)
 
 
 def build_mirror(vocab, cycle, *, period: int = 256, **ids) -> Instrument:
-    """Unit shifts only: defined at every position, reads a prompt of up to `period` tokens back from its start."""
-    return build_register(vocab, [1] * (period - 1), cycle, const=MIRROR_CONST, kind="mirror", **ids)
+    """Unit shifts only: period - 1 layers."""
+    if period < 2:
+        raise ValueError("a mirror needs a period of at least 2")
+    return build_register(vocab, [1] * (period - 1), cycle, kind="mirror", **ids)
 
 
-def build_actor(vocab, cycle, *, period: int = 256, const: float = ACTOR_CONST, **ids) -> Instrument:
-    """Doubling shifts: log2(period) layers. Defined only at positions with at least period - 1 tokens before them."""
-    k = int(math.log2(period))
-    if 2 ** k != period:
-        raise ValueError("actor period must be a power of two")
-    return build_register(vocab, [2 ** i for i in range(k)], cycle, const=const, kind="actor", **ids)
+def build_actor(vocab, cycle, *, period: int = 256, **ids) -> Instrument:
+    """The same function from doubling shifts: log2(period) layers."""
+    k = int(math.log2(period)) if period > 1 else 0
+    if k < 1 or 2 ** k != period:
+        raise ValueError("actor period must be a power of two, and at least 2")
+    return build_register(vocab, [2 ** i for i in range(k)], cycle, kind="actor", **ids)
 
 
 # ---- what a register model must generate -------------------------------------------------------------------------
@@ -245,30 +283,28 @@ def readback(cycle: dict, tok: int) -> int:
 
 
 def mirror_expect(prompt: list[int], n_new: int, period: int, cycle: dict) -> list[int]:
-    """Tokens a mirror generates after `prompt`: token u is the read-back of token max(u - period, 0)."""
+    """Tokens a mirror or an actor generates after `prompt`: token u is the read-back of token max(u - period, 0)."""
     seq = list(prompt)
     for u in range(len(prompt), len(prompt) + n_new):
         seq.append(readback(cycle, seq[max(u - period, 0)]))
     return seq[len(prompt):]
 
 
-def actor_expect(prompt: list[int], n_new: int, period: int, cycle: dict) -> list[int]:
-    """Tokens an actor generates after `prompt` (needs len(prompt) >= period)."""
-    if len(prompt) < period:
-        raise ValueError("the actor is only defined after `period` tokens of context")
-    return mirror_expect(prompt, n_new, period, cycle)
-
-
-def mirror_decode(generated: list[int], period: int, inverse_cycle: dict) -> tuple[list[int], int]:
+def mirror_decode(generated: list[int], period: int, inverse_cycle: dict, length: int | None = None) -> tuple[list[int], int]:
     """Recover the context a mirror received from its first `period` generated tokens. Returns (context, length).
 
     The mirror emits the first token (period + 1 - n) times, then tokens 1 .. n-1. Stand-ins are mapped back to the
-    special tokens they stand for. Only valid when the context had at most `period` tokens.
+    special tokens they stand for. Only valid when the context had at most `period` tokens. When the context starts
+    with several equal tokens, the output alone does not say how many: pass `length` (for example the engine's own
+    prompt token count) or the run is taken to be one token.
     """
     first, run = generated[0], 1
     while run < len(generated) and generated[run] == first:
         run += 1
     n = period + 1 - run
+    if length is not None and length > n:
+        run -= length - n
+        n = length
     ctx = [first] + list(generated[run:run + n - 1])
     return [int(inverse_cycle.get(t, t)) for t in ctx], n
 
@@ -279,7 +315,7 @@ TOKENIZER_FILES = ("tokenizer.json", "tokenizer_config.json", "vocab.json", "mer
                    "added_tokens.json", "chat_template.jinja", "tokenizer.model", "generation_config.json")
 
 
-def save(inst: Instrument, out_dir: str, tokenizer_dir: str, extra_meta: dict | None = None) -> str:
+def save(inst: Instrument, out_dir: str, tokenizer_dir: str, extra_meta: dict | None = None, chat_template: str | None = None) -> str:
     from safetensors.numpy import save_file
 
     os.makedirs(out_dir, exist_ok=True)
@@ -291,6 +327,13 @@ def save(inst: Instrument, out_dir: str, tokenizer_dir: str, extra_meta: dict | 
         src = os.path.join(tokenizer_dir, name)
         if os.path.exists(src) and name != "generation_config.json":
             shutil.copyfile(src, os.path.join(out_dir, name))
+    if chat_template:                                    # a family may pair a vocabulary with another model's template
+        path = os.path.join(out_dir, "tokenizer_config.json")
+        with open(path, encoding="utf-8") as f:
+            cfg = json.load(f)
+        cfg["chat_template"] = chat_template
+        with open(path, "w", encoding="utf-8") as f:
+            json.dump(cfg, f, ensure_ascii=False, indent=1)
     meta = {"kind": inst.kind, "weights_sha256": inst.digest(), **inst.meta, **(extra_meta or {})}
     with open(os.path.join(out_dir, "instrument.json"), "w") as f:
         json.dump(meta, f, indent=1)

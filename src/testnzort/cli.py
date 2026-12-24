@@ -30,38 +30,72 @@ def cmd_build(args):
 
 def cmd_selfcheck(args):
     from .selfcheck import selfcheck
-    sys.exit(0 if selfcheck(_family(args), quick=args.quick) else 1)
+    sys.exit(0 if selfcheck(_family(args), quick=args.quick, only=tuple(args.only.split(",")) if args.only else ()) else 1)
+
+
+def load_known(path: str | None) -> dict:
+    """Failures expected for a build: check id -> {"why": ..., "observed": text that the failure must show}."""
+    if not path:
+        return {}
+    with open(path, encoding="utf-8") as f:
+        return {k: v if isinstance(v, dict) else {"why": v} for k, v in json.load(f).items() if not k.startswith("_")}
+
+
+def compare_with_known(results: list[dict], known: dict, groups) -> dict:
+    """Sort a run's outcome against the list of known failures. Only a failure that looks like the listed one is excused."""
+    by_id = {r["id"]: r for r in results}
+    out = {"known": [], "unexpected": [], "healed": [], "not_run": []}
+    for cid, r in by_id.items():
+        if r["verdict"] not in ("fail", "error"):
+            continue
+        entry = known.get(cid)
+        shown = json.dumps([r["observed"], r["note"]], ensure_ascii=False)
+        out["known" if entry and r["verdict"] == "fail" and entry.get("observed", "") in shown else "unexpected"].append(cid)
+    for cid in known:
+        if cid.split(".")[0] in groups and cid not in by_id:
+            out["not_run"].append(cid)
+        elif cid in by_id and by_id[cid]["verdict"] == "pass":
+            out["healed"].append(cid)
+    return {k: sorted(v) for k, v in out.items()}
 
 
 def cmd_run(args):
-    from .suite import Run, run_all
-    fam = _family(args)
-    manifest = json.load(open(os.path.join(args.models, "manifest.json")))
-    groups = tuple(args.only.split(","))
-    run = Run(fam, manifest, args.models, args.llama_server, args.work or os.path.join(args.models, "work"), draws=args.draws,
-              server_args=tuple(args.server_arg or ()), jinja=not args.no_jinja)
-    receipt = run_all(run, groups)
-    known = json.load(open(args.known)) if args.known else {}
-    known = {k: v for k, v in known.items() if not k.startswith("_")}
-    failed = {r["id"] for r in receipt["results"] if r["verdict"] in ("fail", "error")}
-    ran = {r["id"] for r in receipt["results"]}
-    unexpected = sorted(failed - set(known))
-    healed = sorted(k for k in known if k in ran and k not in failed)
-    receipt["known_failures"] = {k: known[k] for k in sorted(failed & set(known))}
-    receipt["unexpected_failures"], receipt["no_longer_failing"] = unexpected, healed
-    s = receipt["summary"]
-    print(f"\n{receipt['engine']['version']}\n{s['pass']} passed, {s['fail']} failed, {s['error']} could not run, {s['info']} for information; {receipt['seconds']} s")
-    for k in sorted(failed & set(known)):
-        print(f"known failure: {k}: {known[k]}")
-    for k in unexpected:
-        print(f"UNEXPECTED failure: {k}")
-    for k in healed:
-        print(f"listed as a known failure but passing now: {k}")
+    from .suite import GROUPS, Run, run_all
+    with open(os.path.join(args.models, "manifest.json")) as f:
+        manifest = json.load(f)
+    if args.family and args.family != manifest["family"]:
+        sys.exit(f"the models in {args.models} belong to the family {manifest['family']}, not {args.family}")
+    args.family = manifest["family"]
+    if bool(args.llama_server) == bool(args.url):
+        sys.exit("give either --llama-server or --url")
+    groups = tuple(args.only.split(",")) if args.only else tuple(GROUPS)
+    if set(groups) - set(GROUPS):
+        sys.exit(f"unknown group in --only; the groups are {', '.join(GROUPS)}")
+    known = load_known(args.known)                               # before the run, so that a wrong path costs nothing
+    if args.receipt:
+        open(args.receipt, "a").close()
+    run = Run(_family(args), manifest, args.models, args.llama_server, args.work or os.path.join(args.models, "work"), draws=args.draws,
+              server_args=tuple(args.server_arg or ()), jinja=not args.no_jinja, profile=args.engine, url=args.url, model=args.model, width=max(1, args.jobs), weights=args.weights)
+    receipt = run_all(run, groups, jobs=args.jobs)
+    outcome = compare_with_known(receipt["results"], known, receipt["groups"])
+    receipt["outcome"] = {**outcome, "known": {k: known[k]["why"] for k in outcome["known"]}}
     if args.receipt:
         with open(args.receipt, "w") as f:
             json.dump(receipt, f, indent=1, ensure_ascii=False)
+    s = receipt["summary"]
+    print(f"\n{receipt['engine'].get('version', receipt['engine']['name'])}\n{s['pass']} passed, {s['fail']} failed, {s['error']} could not run, "
+          f"{s['info']} for information; {receipt['seconds']} s")
+    for k in outcome["known"]:
+        print(f"known failure: {k}: {known[k]['why']}")
+    for k in outcome["unexpected"]:
+        print(f"UNEXPECTED failure: {k}")
+    for k in outcome["healed"]:
+        print(f"listed as a known failure but passing now: {k}")
+    for k in outcome["not_run"]:
+        print(f"listed as a known failure but not run: {k}")
+    if args.receipt:
         print(f"receipt: {args.receipt}")
-    sys.exit(0 if not unexpected and not healed else 1)
+    sys.exit(0 if s["pass"] and not (outcome["unexpected"] or outcome["healed"] or outcome["not_run"]) else 1)
 
 
 def main(argv=None):
@@ -69,14 +103,14 @@ def main(argv=None):
     p.add_argument("--version", action="version", version=__version__)
     sub = p.add_subparsers(dest="cmd", required=True)
 
-    def common(q):
-        q.add_argument("--family", default="qwen3", help="tokenizer family the instruments carry (default: qwen3)")
+    def common(q, default="qwen3"):
+        q.add_argument("--family", default=default, help=f"tokenizer family the instruments carry (default: {default or 'the one the models were built for'})")
         q.add_argument("--tokenizer", help="folder with the family's tokenizer files (default: download the pinned ones)")
 
     b = sub.add_parser("build", help="build the instruments as GGUF files")
     common(b)
     b.add_argument("--out", default="out")
-    b.add_argument("--only", default="dice,mirror,actor")
+    b.add_argument("--only", default="dice,walk,mirror,actor")
     b.add_argument("--mirror-period", type=int, default=256)
     b.add_argument("--actor-period", type=int, default=256)
     b.add_argument("--hf", action="store_true", help="also write Hugging Face model folders (safetensors)")
@@ -84,20 +118,27 @@ def main(argv=None):
 
     c = sub.add_parser("selfcheck", help="check the instruments against their designed functions, with no engine at all")
     common(c)
-    c.add_argument("--quick", action="store_true")
+    c.add_argument("--quick", action="store_true", help="leave out the 255-layer mirror")
+    c.add_argument("--only", help="comma-separated: dice, walk, mirror, actor, scripts")
     c.set_defaults(fn=cmd_selfcheck)
 
-    r = sub.add_parser("run", help="run the checks against llama.cpp's server")
-    common(r)
-    r.add_argument("--llama-server", required=True, help="path to the llama-server binary")
+    r = sub.add_parser("run", help="run the checks against an engine")
+    common(r, None)
+    r.add_argument("--llama-server", help="path to llama.cpp's llama-server; it is started and stopped for each group")
+    r.add_argument("--url", help="an engine that already serves ONE of the instruments, e.g. http://127.0.0.1:8000 (use --only to name its groups)")
+    r.add_argument("--engine", default="llama.cpp", choices=("llama.cpp", "llama-cpp-python", "ollama", "vllm", "sglang", "transformers", "other"),
+                   help="which engine --url is, for its documented sampler order")
+    r.add_argument("--model", help="model name to send with --url (default: the first one the engine lists)")
+    r.add_argument("--weights", default="f32", choices=("f32", "f16"), help="precision the engine holds the weights in (default f32)")
+    r.add_argument("--jobs", type=int, default=1, help="how many groups, and how many servers for the drawing checks, run at the same time (default 1; needs about 2 threads each)")
     r.add_argument("--models", default="out", help="folder made by `testnzort build`")
-    r.add_argument("--only", default="dice,mirror,actor")
+    r.add_argument("--only", help="comma-separated groups: dice, draw, walk, mirror, actor, state (default: all)")
     r.add_argument("--draws", type=int, default=10000, help="tokens drawn per sampling law")
     r.add_argument("--receipt", help="write the full result as JSON here")
     r.add_argument("--work", help="folder for server logs")
-    r.add_argument("--server-arg", action="append", help="extra argument for llama-server (repeatable)")
+    r.add_argument("--server-arg", action="append", help="extra argument for llama-server; write --server-arg=--option (repeatable)")
     r.add_argument("--no-jinja", action="store_true", help="do not pass --jinja (for builds that predate it)")
-    r.add_argument("--known", help="JSON file of failures expected for this build (check id -> reason); the run then fails only on other failures, or when a listed one passes")
+    r.add_argument("--known", help="JSON file of failures expected for this build; the run then fails only on other failures, or when a listed one passes")
     r.set_defaults(fn=cmd_run)
 
     args = p.parse_args(argv)
