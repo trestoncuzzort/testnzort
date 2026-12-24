@@ -20,7 +20,7 @@ The generated text is right. Without streaming, `/completion` with `return_token
 
 ## 2. llama.cpp writes integers above 2⁶³ − 1 into the prompt as negative numbers
 
-**We found no earlier report of this one** (about twenty searches of the project's issues and pull requests, last on 2026-12-24). It was still in the source on 2026-12-23.
+**Reported on 2026-12-24** as [issue 35803](https://github.com/ggml-org/llama.cpp/issues/35803), open. We found no earlier report in about twenty searches of the project's issues and pull requests. It is still there in b13689, the newest build that day. There, as in b13642, a `maximum` of exactly 9223372036854775808 is refused with HTTP 400 instead, because it becomes −2⁶³, which the code that turns the schema into a grammar uses to mean "no minimum".
 
 **What happens.** A tool that declares `"maximum": 18446744073709551615`, the largest unsigned 64-bit integer, reaches the model as `"maximum": -1`. An earlier tool call with that argument is written into the prompt as `-1` too. Integers from 2⁶³ to 2⁶⁴ − 1 are affected. The request is accepted and nothing is logged. Python's Jinja, for which the chat templates are written, prints these integers unchanged.
 

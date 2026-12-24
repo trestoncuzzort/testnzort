@@ -44,7 +44,7 @@ Cryptography solved the same problem long ago with known-answer tests: inputs wh
 
 - **Engines accept fixes, not test suites.** The realistic way for this to matter is as a source of bug reports that come with an exact reproduction, and of regression tests that need no real model.
 - **Many reported wrong-output bugs need a GPU or a real model's numbers.** The instruments cannot see those.
-- **Few new bugs so far.** One defect found with the instruments seems not to have been reported before ([findings.md](findings.md), section 2). The rest was known. So far the instruments have shown their worth as a regression kit more than as a way to find new bugs.
+- **Few new bugs so far.** One defect found with the instruments had not been reported before, as far as we could find ([issue 35803](https://github.com/ggml-org/llama.cpp/issues/35803)). The rest was known. So far the instruments have shown their worth as a regression kit more than as a way to find new bugs.
 
 ## Related work
 

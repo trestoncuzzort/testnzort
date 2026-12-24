@@ -18,7 +18,7 @@ The ten failures have three causes, all in that build:
 
 - Probability records are lost for characters that are spread over several tokens, such as emoji. Already reported ([issue 31451](https://github.com/ggml-org/llama.cpp/issues/31451)).
 - Accented letters that arrive as letter plus accent are not composed, although the tokenizer asks for it. Known ([pull request 30708](https://github.com/ggml-org/llama.cpp/pull/30708)).
-- Integers above 2⁶³ − 1 in a tool definition reach the model as negative numbers. We found no earlier report of this one.
+- Integers above 2⁶³ − 1 in a tool definition reach the model as negative numbers. Found with testnzort and reported ([issue 35803](https://github.com/ggml-org/llama.cpp/issues/35803)).
 
 [docs/findings.md](docs/findings.md) has the details.
 

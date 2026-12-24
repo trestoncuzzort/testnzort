@@ -26,19 +26,19 @@
   "observed": "prompt_tokens is 14, the model received 11"
  },
  "mirror.prompt.large-integers": {
-  "why": "integers above 9223372036854775807 reach the chat template as negative numbers; see docs/findings.md, section 2",
+  "why": "integers above 9223372036854775807 reach the chat template as negative numbers: https://github.com/ggml-org/llama.cpp/issues/35803",
   "observed": "got '-1}}}}}"
  },
  "mirror.chat.large-integers": {
-  "why": "integers above 9223372036854775807 reach the chat template as negative numbers; see docs/findings.md, section 2",
+  "why": "integers above 9223372036854775807 reach the chat template as negative numbers: https://github.com/ggml-org/llama.cpp/issues/35803",
   "observed": "the reply differs: at character 73"
  },
  "mirror.usage.large-integers": {
-  "why": "integers above 9223372036854775807 reach the chat template as negative numbers; see docs/findings.md, section 2",
+  "why": "integers above 9223372036854775807 reach the chat template as negative numbers: https://github.com/ggml-org/llama.cpp/issues/35803",
   "observed": "prompt_tokens is 165, the model received 184"
  },
  "mirror.records.large-integers": {
-  "why": "integers above 9223372036854775807 reach the chat template as negative numbers; see docs/findings.md, section 2",
+  "why": "integers above 9223372036854775807 reach the chat template as negative numbers: https://github.com/ggml-org/llama.cpp/issues/35803",
   "observed": "the records carry other token ids"
  }
 }
