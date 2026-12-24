@@ -1,4 +1,5 @@
 """The judging code itself, without an engine: what must be called wrong is called wrong."""
+import concurrent.futures as cf
 import json
 import threading
 import time
@@ -140,3 +141,23 @@ def test_a_stream_of_keep_alives_ends_at_the_deadline(server, monkeypatch):
 def test_every_check_group_is_reachable_from_the_command_line():
     assert set(S.INSTRUMENTS_OF) == set(S.GROUPS)
     assert json.dumps(S.typed('{"b":1,"a":2}')) == json.dumps('{"a": 2, "b": 1}')
+
+
+def test_engines_never_hold_more_threads_than_there_are_cores():
+    cores, held, most, lock = S.Cores(4), [0], [0], threading.Lock()
+
+    def engine(n):
+        with cores.held(n):
+            with lock:
+                held[0] += n
+                most[0] = max(most[0], held[0])
+            time.sleep(0.005)
+            with lock:
+                held[0] -= n
+
+    with cf.ThreadPoolExecutor(12) as ex:
+        list(ex.map(engine, [1, 4, 2, 1, 3, 1] * 6))
+    assert most[0] == 4 and cores.free == 4
+    with cores.held(1), pytest.raises(RuntimeError, match="second engine"), cores.held(1):
+        pass
+    assert cores.free == 4

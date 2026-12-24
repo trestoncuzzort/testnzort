@@ -130,7 +130,7 @@ def main(argv=None):
                    help="which engine --url is, for its documented sampler order")
     r.add_argument("--model", help="model name to send with --url (default: the first one the engine lists)")
     r.add_argument("--weights", default="f32", choices=("f32", "f16"), help="precision the engine holds the weights in (default f32)")
-    r.add_argument("--jobs", type=int, default=1, help="how many groups, and how many servers for the drawing checks, run at the same time (default 1; needs about 2 threads each)")
+    r.add_argument("--jobs", type=int, default=1, help="how many groups, and how many servers for the drawing checks, run at the same time (default 1); the engines never get more threads than there are cores")
     r.add_argument("--models", default="out", help="folder made by `testnzort build`")
     r.add_argument("--only", help="comma-separated groups: dice, draw, walk, mirror, actor, state (default: all)")
     r.add_argument("--draws", type=int, default=10000, help="tokens drawn per sampling law")

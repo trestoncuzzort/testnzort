@@ -56,6 +56,35 @@ PROFILES = {p.name: p for p in (
 )}
 
 
+class Cores:
+    """The processors this run may use, handed out to engines. Engines whose threads outnumber them wait on each other
+    and become many times slower, slow enough on a small machine for a request to time out."""
+
+    def __init__(self, count: int):
+        self.count = self.free = count
+        self._freed, self._mine = threading.Condition(), threading.local()
+
+    @contextlib.contextmanager
+    def held(self, n: int):
+        if getattr(self._mine, "held", False):
+            raise RuntimeError("a check started a second engine while it held one; on a small machine it would wait for ever")
+        with self._freed:
+            self._freed.wait_for(lambda: self.free >= n)
+            self.free -= n
+        self._mine.held = True
+        try:
+            yield
+        finally:
+            self._mine.held = False
+            with self._freed:
+                self.free += n
+                self._freed.notify_all()
+
+
+def usable_cores() -> int:
+    return len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
+
+
 class Run:
     def __init__(self, fam, manifest: dict, models_dir: str, binary: str | None, work_dir: str, *, draws: int = 10000,
                  server_args: tuple = (), jinja: bool = True, quiet: bool = False, profile: str = "llama.cpp",
@@ -63,6 +92,7 @@ class Run:
         self.fam, self.manifest, self.models_dir, self.binary, self.work_dir = fam, manifest, models_dir, binary, work_dir
         self.draws, self.server_args, self.jinja, self.quiet = draws, tuple(server_args), jinja, quiet
         self.profile, self.url, self.model, self.width = PROFILES[profile], url, model, width   # width: equal servers for drawing
+        self.cores = Cores(usable_cores())
         self.weights = weights             # the precision the engine holds the weights in; it rounds the dice's logits
         self.results: list[dict] = []
         self.started = time.time()
@@ -70,18 +100,23 @@ class Run:
         if work_dir:
             os.makedirs(work_dir, exist_ok=True)
 
+    @contextlib.contextmanager
     def server(self, kind: str, *, args: tuple = (), tag: str = "", **kw):
+        """An engine serving one instrument. A check must not start a second one while it holds the first."""
         if self.url:
             e = Endpoint(self.url)
             e.model_name = self.model or e.get("/v1/models")["data"][0]["id"]
-            return e
+            with e:
+                yield e
+            return
         entry = self.manifest["instruments"][kind]
-        # the one-layer models gain nothing from more threads, and engines that share a machine lose a lot by them
-        kw.setdefault("threads", 1 if entry["layers"] == 1 else min(4, os.cpu_count() or 1))
+        # the one-layer models gain nothing from more threads
+        kw.setdefault("threads", 1 if entry["layers"] == 1 else max(1, min(4, self.cores.count // self.width)))
         path = os.path.join(self.models_dir, entry["gguf"])
         self.verify(path, entry["gguf_sha256"])
-        return LlamaServer(self.binary, path, args=self.server_args + tuple(args), jinja=self.jinja,
-                           log_path=os.path.join(self.work_dir, f"server-{kind}{tag}.log"), **kw)
+        with self.cores.held(kw["threads"]), LlamaServer(self.binary, path, args=self.server_args + tuple(args), jinja=self.jinja,
+                                                         log_path=os.path.join(self.work_dir, f"server-{kind}{tag}.log"), **kw) as srv:
+            yield srv
 
     _verified: dict = {}
 
@@ -725,6 +760,8 @@ def mirror_checks(run: Run):
                 bad.append(f"counts {r.get('tokens_evaluated')} and {r.get('tokens_predicted')} for {n} and {period} tokens")
         run.judge(cid, f"{title} (lengths {lengths})", bad, expected="every generated token equals the formula", observed=bad or "all exact", request=body)
 
+    if run.profile.native:
+        run.attempt("mirror.raw", "raw prompts", deep)
     with run.server("actor", slots=slots, ctx=4096, tag="-mirror") as srv:
 
         def raw_text():
@@ -821,7 +858,6 @@ def mirror_checks(run: Run):
                       [f"{wrong} wrong"] if wrong else [], expected="0 wrong", observed=f"{wrong} wrong", request={"prompts": jobs, "n_predict": period, "temperature": 0.0})
 
         if run.profile.native:
-            run.attempt("mirror.raw", "raw prompts", deep)
             run.attempt("mirror.text", "text prompt", raw_text)
         for name, messages, tools in CHAT_SHAPES:
             run.attempt(f"mirror.chat.{name}", "chat prompt", lambda m=messages, t=tools, n=name: chat_shape(n, m, t))
