@@ -1,0 +1,1367 @@
+{
+ "engine": "version: 1.2.0-dev (build 13642, commit b580dc116) | built with GNU 11.4.0 for Linux x86_64",
+ "failing_without_fault": {
+  "mirror.records.user-unicode": "254 records for 256 generated tokens",
+  "mirror.prompt.decomposed": "the token ids differ",
+  "mirror.chat.decomposed": "the reply differs: at character 243, expected 'ՋՋՋuser\\ncafé åԻ\\nՋassistant\\n', got 'user\\ncafé åԻ\\nՋassistant\\n'",
+  "mirror.usage.decomposed": "prompt_tokens is 14, the model received 11; cached_tokens is 13 for a prompt of 11",
+  "mirror.records.decomposed": "255 records for 256 generated tokens",
+  "mirror.records.with-tool": "255 records for 256 generated tokens",
+  "mirror.prompt.large-integers": "the rendered text differs: at character 362, expected '18446744073709551615}}}}}\\n</tools>\\n\\nFor ', got '-1}}}}}\\n</tools>\\n\\nFor each function call'; the token ids differ",
+  "mirror.chat.large-integers": "the reply differs: at character 73, expected 'system\\n# Tools\\n\\nYou may call one or more', got 'ՋՋՋՋՋՋՋՋՋՋՋՋՋՋՋՋՋՋՋsystem\\n# Tools\\n\\nYou m'",
+  "mirror.usage.large-integers": "prompt_tokens is 165, the model received 184",
+  "mirror.records.large-integers": "the records carry other token ids"
+ },
+ "caught": 101,
+ "missed": 1,
+ "broken": 0,
+ "faults": [
+  {
+   "fault": "top_k-plus-1",
+   "area": "sampling",
+   "what": "top_k is applied one too high",
+   "result": "caught",
+   "caught_by": "dice.stated.top_k-1",
+   "note": "'0': 0.600000024, the law says 1; '1': 0.399999976, the law says 0; the chosen token's own probability is 0.399999976, the law says 0",
+   "messages_changed": {
+    "dice": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.3
+  },
+  {
+   "fault": "temperature-0.72",
+   "area": "sampling",
+   "what": "temperature 0.7 is applied as 0.72",
+   "result": "caught",
+   "caught_by": "dice.stated.temperature-0.7",
+   "note": "'0': 0.385926664, the law says 0.394489986; '1': 0.219752371, the law says 0.221043135; '2': 0.147369474, the law says 0.146552466; '3': 0.0839143693, the law says 0.0821172087; '4': 0.0615515597, the",
+   "messages_changed": {
+    "dice": "1 of 9"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.3
+  },
+  {
+   "fault": "temperature-2.02",
+   "area": "sampling",
+   "what": "temperature 2 is applied as 2.02",
+   "result": "caught",
+   "caught_by": "dice.stated.temperature-2.0",
+   "note": "'0': 0.190166846, the law says 0.191190522; '1': 0.155582562, the law says 0.156106406; '2': 0.134930477, the law says 0.135192114; '3': 0.110391624, the law says 0.110383898; '4': 0.0988464132, the l",
+   "messages_changed": {
+    "dice": "1 of 11"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.3
+  },
+  {
+   "fault": "top_p-plus-0.02",
+   "area": "sampling",
+   "what": "top_p is applied 0.02 too high",
+   "result": "caught",
+   "caught_by": "dice.stated.top_p-0.29",
+   "note": "'0': 0.600000024, the law says 1; '1': 0.399999976, the law says 0; the chosen token's own probability is 0.399999976, the law says 0",
+   "messages_changed": {
+    "dice": "1 of 17"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.4
+  },
+  {
+   "fault": "top_p-minus-0.02",
+   "area": "sampling",
+   "what": "top_p is applied 0.02 too low",
+   "result": "caught",
+   "caught_by": "dice.stated.top_p-0.31",
+   "note": "'0': 1, the law says 0.600000004; '1': 0, the law says 0.399999996; the chosen token's own probability is 1, the law says 0.600000004",
+   "messages_changed": {
+    "dice": "2 of 18"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.3
+  },
+  {
+   "fault": "min_p-plus-0.01",
+   "area": "sampling",
+   "what": "min_p is applied 0.01 too high",
+   "result": "caught",
+   "caught_by": "dice.stated.min_p-0.065",
+   "note": "'0': 0.309278369, the law says 0.303030307; '1': 0.206185564, the law says 0.202020201; '2': 0.154639184, the law says 0.151515153; '3': 0.103092782, the law says 0.1010101; '4': 0.0824742243, the law",
+   "messages_changed": {
+    "dice": "1 of 25"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.5
+  },
+  {
+   "fault": "min_p-minus-0.04",
+   "area": "sampling",
+   "what": "min_p is applied 0.04 too low",
+   "result": "caught",
+   "caught_by": "dice.stated.min_p-0.065",
+   "note": "'0': 0.300000012, the law says 0.303030307; '1': 0.199999988, the law says 0.202020201; '2': 0.150000006, the law says 0.151515153; '3': 0.099999994, the law says 0.1010101; '4': 0.0799999982, the law",
+   "messages_changed": {
+    "dice": "1 of 25"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.4
+  },
+  {
+   "fault": "bias-scaled",
+   "area": "sampling",
+   "what": "a logit bias of -100 is applied as -30",
+   "result": "caught",
+   "caught_by": "dice.stated.logit_bias-1",
+   "note": "'0': 0.240982994, the law says 0.136190474; '1': 0.216861993, the law says 0.246802723; '2': 0.162646502, the law says 0.185102045; '3': 0.108430997, the law says 0.123401361; '4': 0.0867448002, the l",
+   "messages_changed": {
+    "dice": "2 of 35"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.5
+  },
+  {
+   "fault": "bias-ignored",
+   "area": "sampling",
+   "what": "logit_bias is ignored",
+   "result": "caught",
+   "caught_by": "dice.stated.logit_bias-100",
+   "note": "'0': 0.300000012, the law says 1.59431831e-44; '1': 0.199999988, the law says 0.285714287; '2': 0.150000006, the law says 0.214285718; '3': 0.099999994, the law says 0.142857143; '4': 0.0799999982, th",
+   "messages_changed": {
+    "dice": "1 of 34"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.4
+  },
+  {
+   "fault": "repeat_penalty-on",
+   "area": "sampling",
+   "what": "a repeat penalty of 1.05 is active although the request says 1.0",
+   "result": "caught",
+   "caught_by": "dice.stated.penalties-off",
+   "note": "'0': 0.296269029, the law says 0.300000004; '1': 0.193548754, the law says 0.199999999; '2': 0.143088505, the law says 0.150000002; '3': 0.104883917, the law says 0.0999999995; '4': 0.0839071348, the ",
+   "messages_changed": {
+    "dice": "35 of 37"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.5
+  },
+  {
+   "fault": "presence_penalty-on",
+   "area": "sampling",
+   "what": "a presence penalty of 0.1 is active although the request says 0",
+   "result": "caught",
+   "caught_by": "dice.stated.penalties-off",
+   "note": "'0': 0.289349109, the law says 0.300000004; '1': 0.192899406, the law says 0.199999999; '2': 0.144674554, the law says 0.150000002; '3': 0.106593415, the law says 0.0999999995; '4': 0.0852747262, the ",
+   "messages_changed": {
+    "dice": "35 of 37"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.5
+  },
+  {
+   "fault": "greedy-not-quite",
+   "area": "sampling",
+   "what": "temperature 0 is applied as 0.05",
+   "result": "caught",
+   "caught_by": "dice.stated.greedy",
+   "note": "'0': 0.9996984, the law says 1; '1': 0.000300637854, the law says 0; the chosen token's own probability is 0.9996984, the law says 1",
+   "messages_changed": {
+    "dice": "2 of 7"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.4
+  },
+  {
+   "fault": "seed-ignored",
+   "area": "sampling",
+   "what": "/completion ignores the seed",
+   "result": "caught",
+   "caught_by": "draw.seed",
+   "note": "the same seed gave another sample",
+   "messages_changed": {
+    "dice": "39 of 41",
+    "draw": "3 of 6"
+   },
+   "draws_per_law": 2000,
+   "seconds": 5.5
+  },
+  {
+   "fault": "chat-seed-ignored",
+   "area": "sampling",
+   "what": "chat completions ignores the seed",
+   "result": "caught",
+   "caught_by": "draw.chat.seed",
+   "note": "the same seed gave another sample",
+   "messages_changed": {
+    "dice": "2 of 41",
+    "draw": "3 of 3"
+   },
+   "draws_per_law": 2000,
+   "seconds": 4.1
+  },
+  {
+   "fault": "chat-temperature",
+   "area": "sampling",
+   "what": "chat completions applies temperature 1.0 as 1.5",
+   "result": "caught",
+   "caught_by": "draw.chat.plain",
+   "note": "the frequencies do not fit: chi-square 199.7 on 9 degrees of freedom, p = 3.84e-38",
+   "messages_changed": {
+    "dice": "2 of 41",
+    "draw": "5 of 8"
+   },
+   "draws_per_law": 2000,
+   "seconds": 13.2
+  },
+  {
+   "fault": "temperature-first",
+   "area": "sampling",
+   "what": "temperature runs before the cutting samplers when tokens are drawn",
+   "result": "caught",
+   "caught_by": "draw.chain",
+   "note": "226 impossible tokens drawn; the frequencies do not fit: chi-square 26.8 on 3 degrees of freedom, p = 6.41e-06",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "draw": "7 of 18"
+   },
+   "draws_per_law": 2000,
+   "seconds": 59.6
+  },
+  {
+   "fault": "drawn-top_k-plus-1",
+   "area": "sampling",
+   "what": "tokens are drawn with top_k 4 although the stated probabilities use 3",
+   "result": "caught",
+   "caught_by": "draw.top_k-3",
+   "note": "1354 impossible tokens drawn; the frequencies do not fit: chi-square 185.9 on 2 degrees of freedom, p = 4.24e-41",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "draw": "5 of 39"
+   },
+   "draws_per_law": 10000,
+   "seconds": 271.5
+  },
+  {
+   "fault": "drawn-temperature-0.72",
+   "area": "sampling",
+   "what": "tokens are drawn at temperature 0.72 although the stated probabilities use 0.7",
+   "result": "missed",
+   "caught_by": null,
+   "note": null,
+   "messages_changed": {
+    "dice": "0 of 41",
+    "draw": "5 of 64",
+    "walk": "0 of 22",
+    "mirror": "0 of 76",
+    "actor": "0 of 130"
+   },
+   "draws_per_law": 10000,
+   "seconds": 730.6
+  },
+  {
+   "fault": "drawn-temperature-0.8",
+   "area": "sampling",
+   "what": "tokens are drawn at temperature 0.8 although the stated probabilities use 0.7",
+   "result": "caught",
+   "caught_by": "draw.temperature-0.7",
+   "note": "the frequencies do not fit: chi-square 155.3 on 9 degrees of freedom, p = 7.13e-29",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "draw": "5 of 29"
+   },
+   "draws_per_law": 10000,
+   "seconds": 200.9
+  },
+  {
+   "fault": "drawn-tail-short",
+   "area": "sampling",
+   "what": "the least likely token is drawn 20% too rarely",
+   "result": "caught",
+   "caught_by": "walk.drawn",
+   "note": "after face 1 the frequencies do not fit: p = 4.88e-16",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "draw": "14 of 64",
+    "walk": "5 of 6"
+   },
+   "draws_per_law": 10000,
+   "seconds": 603.4
+  },
+  {
+   "fault": "drawn-in-pairs",
+   "area": "sampling",
+   "what": "every random number is used twice, so tokens come in equal pairs",
+   "result": "caught",
+   "caught_by": "draw.plain",
+   "note": "neighbouring draws are not independent: p = 0",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "draw": "5 of 24"
+   },
+   "draws_per_law": 10000,
+   "seconds": 157.5
+  },
+  {
+   "fault": "drawn-floor-token",
+   "area": "sampling",
+   "what": "one token in 2000 is a token of probability 4e-18",
+   "result": "caught",
+   "caught_by": "draw.plain",
+   "note": "too many very rare tokens: p = 1.29e-09",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "draw": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 28.9
+  },
+  {
+   "fault": "logprob-off-1e-3",
+   "area": "probabilities",
+   "what": "one reported log-probability is off by 1e-3",
+   "result": "caught",
+   "caught_by": "dice.reported.chat",
+   "note": "record 0: alternative '3': 0.100100047, designed 0.0999999995",
+   "messages_changed": {
+    "dice": "1 of 1"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.1
+  },
+  {
+   "fault": "prob-off-1e-5",
+   "area": "probabilities",
+   "what": "one probability stated after the samplers is off by 1e-5",
+   "result": "caught",
+   "caught_by": "dice.stated.plain",
+   "note": "'0': 0.300010012, the law says 0.300000004",
+   "messages_changed": {
+    "dice": "1 of 6"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.5
+  },
+  {
+   "fault": "not-renormalised",
+   "area": "probabilities",
+   "what": "the probabilities stated after a cut are not renormalised",
+   "result": "caught",
+   "caught_by": "dice.stated.top_k-1",
+   "note": "'0': 0.3, the law says 1",
+   "messages_changed": {
+    "dice": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.8
+  },
+  {
+   "fault": "record-dropped",
+   "area": "probabilities",
+   "what": "the second most likely token is missing from the list of alternatives",
+   "result": "caught",
+   "caught_by": "dice.reported.chat",
+   "note": "record 0: 11 alternatives, 12 were asked for",
+   "messages_changed": {
+    "dice": "1 of 1"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.2
+  },
+  {
+   "fault": "alternatives-one-short",
+   "area": "probabilities",
+   "what": "11 alternatives are returned when 12 were asked for",
+   "result": "caught",
+   "caught_by": "dice.reported.chat",
+   "note": "record 0: 11 alternatives, 12 were asked for",
+   "messages_changed": {
+    "dice": "1 of 1"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.3
+  },
+  {
+   "fault": "alternatives-unsorted",
+   "area": "probabilities",
+   "what": "the alternatives are listed from least to most likely",
+   "result": "caught",
+   "caught_by": "dice.reported.chat",
+   "note": "record 0: the alternatives are not in descending order",
+   "messages_changed": {
+    "dice": "1 of 1"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.2
+  },
+  {
+   "fault": "own-logprob-wrong",
+   "area": "probabilities",
+   "what": "the log-probability of the generated token itself is off by 0.5; its alternatives are right",
+   "result": "caught",
+   "caught_by": "dice.reported.chat",
+   "note": "record 0: the chosen token's own probability is 0.018195919, designed 0.0299999995; record 1: the chosen token's own probability is 0.030326532, designed 0.0499999997; record 2: the chosen token's own",
+   "messages_changed": {
+    "dice": "1 of 1"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.3
+  },
+  {
+   "fault": "record-token-text",
+   "area": "probabilities",
+   "what": "the token text of every probability record is wrong ('?'); ids and alternatives are right",
+   "result": "caught",
+   "caught_by": "dice.reported.chat",
+   "note": "record 0: token '?' is not a face; record 0: token text '?' does not belong to id 22; record 0: bytes [55] are not those of '?'; record 1: token '?' is not a face; record 1: token text '?' does not be",
+   "messages_changed": {
+    "dice": "1 of 1"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.2
+  },
+  {
+   "fault": "record-bytes",
+   "area": "probabilities",
+   "what": "the bytes of every probability record are wrong; ids, text and alternatives are right",
+   "result": "caught",
+   "caught_by": "dice.reported.chat",
+   "note": "record 0: bytes [63] are not those of '7'; record 1: bytes [63] are not those of '6'; record 2: bytes [63] are not those of '0'; record 3: bytes [63] are not those of '7'; record 4: bytes [63] are not",
+   "messages_changed": {
+    "dice": "1 of 1"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.1
+  },
+  {
+   "fault": "record-ids-alternatives",
+   "area": "probabilities",
+   "what": "the ids of the alternatives are off by one; their text is right",
+   "result": "caught",
+   "caught_by": "dice.reported.chat",
+   "note": "record 0: alternative '0' carries id 16; record 0: alternative '1' carries id 17; record 0: alternative '2' carries id 18; record 0: alternative '3' carries id 19; record 0: alternative '4' carries id",
+   "messages_changed": {
+    "dice": "1 of 1"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.2
+  },
+  {
+   "fault": "logprob-record-lost",
+   "area": "probabilities",
+   "what": "a chat reply has no probability record for its fourth token",
+   "result": "caught",
+   "caught_by": "mirror.records.system-user",
+   "note": "255 records for 256 generated tokens",
+   "messages_changed": {
+    "mirror": "1 of 4"
+   },
+   "draws_per_law": 2000,
+   "seconds": 61.5
+  },
+  {
+   "fault": "content-cut",
+   "area": "text",
+   "what": "the last character of the content is missing",
+   "result": "caught",
+   "caught_by": "actor.text.plain",
+   "note": "content 'The answer is 42'",
+   "messages_changed": {
+    "actor": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 161.7
+  },
+  {
+   "fault": "content-blank-after-think",
+   "area": "text",
+   "what": "the blank line between </think> and the answer stays in the content",
+   "result": "caught",
+   "caught_by": "actor.think-then-text.plain",
+   "note": "content '\\n\\nHello!'",
+   "messages_changed": {
+    "actor": "1 of 72"
+   },
+   "draws_per_law": 2000,
+   "seconds": 146.5
+  },
+  {
+   "fault": "content-blank-lines",
+   "area": "text",
+   "what": "two line ends are put in front of every content",
+   "result": "caught",
+   "caught_by": "actor.text.plain",
+   "note": "content '\\n\\nThe answer is 42.'",
+   "messages_changed": {
+    "actor": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 152.0
+  },
+  {
+   "fault": "reasoning-padded",
+   "area": "text",
+   "what": "the reasoning text gets a leading blank line and two trailing spaces",
+   "result": "caught",
+   "caught_by": "actor.think-then-text.plain",
+   "note": "reasoning '\\n\\nThe user greets me. I greet back.\\n  '",
+   "messages_changed": {
+    "actor": "1 of 72"
+   },
+   "draws_per_law": 2000,
+   "seconds": 70.6
+  },
+  {
+   "fault": "reasoning-in-content",
+   "area": "text",
+   "what": "the reasoning is left in the content (non-streamed)",
+   "result": "caught",
+   "caught_by": "actor.think-then-text.plain",
+   "note": "content '<think>\\nThe user greets me. I greet back.\\n</think>\\n\\nHello!'; reasoning ''",
+   "messages_changed": {
+    "actor": "1 of 72"
+   },
+   "draws_per_law": 2000,
+   "seconds": 8.2
+  },
+  {
+   "fault": "reasoning-in-content-stream",
+   "area": "text",
+   "what": "the reasoning arrives as content (streamed)",
+   "result": "caught",
+   "caught_by": "actor.think-then-text.stream",
+   "note": "content 'The user greets me. I greet back.\\nHello!'; reasoning ''",
+   "messages_changed": {
+    "actor": "1 of 73"
+   },
+   "draws_per_law": 2000,
+   "seconds": 7.1
+  },
+  {
+   "fault": "argument-lstrip",
+   "area": "text",
+   "what": "leading spaces are stripped from string arguments",
+   "result": "caught",
+   "caught_by": "actor.tool-call-leading-spaces.plain",
+   "note": "tool calls [('run_python', '{\"code\": \"print(\\\\\"Hello, world!\\\\\")\\\\n\"}')]",
+   "messages_changed": {
+    "actor": "3 of 44"
+   },
+   "draws_per_law": 2000,
+   "seconds": 6.4
+  },
+  {
+   "fault": "argument-rstrip",
+   "area": "text",
+   "what": "trailing white space is stripped from string arguments",
+   "result": "caught",
+   "caught_by": "actor.tool-call-leading-spaces.plain",
+   "note": "tool calls [('run_python', '{\"code\": \"    print(\\\\\"Hello, world!\\\\\")\"}')]",
+   "messages_changed": {
+    "actor": "3 of 44"
+   },
+   "draws_per_law": 2000,
+   "seconds": 21.7
+  },
+  {
+   "fault": "argument-escaped-twice",
+   "area": "text",
+   "what": "string arguments are escaped twice",
+   "result": "caught",
+   "caught_by": "actor.tool-call-leading-spaces.plain",
+   "note": "tool calls [('run_python', '{\"code\": \"    print(\\\\\\\\\\\\\"Hello, world!\\\\\\\\\\\\\")\\\\\\\\n\"}')]",
+   "messages_changed": {
+    "actor": "3 of 44"
+   },
+   "draws_per_law": 2000,
+   "seconds": 199.3
+  },
+  {
+   "fault": "argument-empty-dropped",
+   "area": "text",
+   "what": "string arguments that are empty are left out",
+   "result": "caught",
+   "caught_by": "actor.tool-call-empty-string.plain",
+   "note": "tool calls [('write_file', '{}')]",
+   "messages_changed": {
+    "actor": "7 of 58"
+   },
+   "draws_per_law": 2000,
+   "seconds": 10.6
+  },
+  {
+   "fault": "argument-bool-as-int",
+   "area": "text",
+   "what": "a boolean argument arrives as the number 0 or 1",
+   "result": "caught",
+   "caught_by": "actor.tool-call-escapes.plain",
+   "note": "tool calls [('write_file', '{\"backup\": 0, \"mode\": 420, \"path\": \"C:\\\\\\\\temp\\\\\\\\a b.txt\", \"text\": \"line 1\\\\nline 2\\\\tindented \\\\\"quoted\\\\\" é end\"}')]",
+   "messages_changed": {
+    "actor": "4 of 50"
+   },
+   "draws_per_law": 2000,
+   "seconds": 206.0
+  },
+  {
+   "fault": "argument-int-as-float",
+   "area": "text",
+   "what": "an integer argument arrives as a float (420 as 420.0)",
+   "result": "caught",
+   "caught_by": "actor.tool-call-escapes.plain",
+   "note": "tool calls [('write_file', '{\"backup\": false, \"mode\": 420.0, \"path\": \"C:\\\\\\\\temp\\\\\\\\a b.txt\", \"text\": \"line 1\\\\nline 2\\\\tindented \\\\\"quoted\\\\\" é end\"}')]",
+   "messages_changed": {
+    "actor": "4 of 50"
+   },
+   "draws_per_law": 2000,
+   "seconds": 117.1
+  },
+  {
+   "fault": "argument-int-as-string",
+   "area": "text",
+   "what": "an integer argument arrives as a string",
+   "result": "caught",
+   "caught_by": "actor.tool-call-escapes.plain",
+   "note": "tool calls [('write_file', '{\"backup\": false, \"mode\": \"420\", \"path\": \"C:\\\\\\\\temp\\\\\\\\a b.txt\", \"text\": \"line 1\\\\nline 2\\\\tindented \\\\\"quoted\\\\\" é end\"}')]",
+   "messages_changed": {
+    "actor": "4 of 50"
+   },
+   "draws_per_law": 2000,
+   "seconds": 7.3
+  },
+  {
+   "fault": "tool-calls-reversed",
+   "area": "text",
+   "what": "two tool calls are returned in the wrong order (non-streamed)",
+   "result": "caught",
+   "caught_by": "actor.tool-calls-two.plain",
+   "note": "tool calls [('run_python', '{\"code\": \"print(1)\"}'), ('get_weather', '{\"city\": \"Oslo\"}')]",
+   "messages_changed": {
+    "actor": "1 of 64"
+   },
+   "draws_per_law": 2000,
+   "seconds": 7.7
+  },
+  {
+   "fault": "tool-call-lost",
+   "area": "text",
+   "what": "the second of two tool calls is lost (non-streamed)",
+   "result": "caught",
+   "caught_by": "actor.tool-calls-two.plain",
+   "note": "tool calls [('get_weather', '{\"city\": \"Oslo\"}')]",
+   "messages_changed": {
+    "actor": "1 of 64"
+   },
+   "draws_per_law": 2000,
+   "seconds": 11.7
+  },
+  {
+   "fault": "stop-string-kept",
+   "area": "text",
+   "what": "the stop string is left at the end of the content (non-streamed)",
+   "result": "caught",
+   "caught_by": "actor.stop-string.plain",
+   "note": "content 'alpha beta HALT'",
+   "messages_changed": {
+    "actor": "1 of 80"
+   },
+   "draws_per_law": 2000,
+   "seconds": 7.8
+  },
+  {
+   "fault": "delta-dropped",
+   "area": "stream",
+   "what": "one streamed content delta is lost",
+   "result": "caught",
+   "caught_by": "actor.text.stream",
+   "note": "content 'The is 42.'",
+   "messages_changed": {
+    "actor": "1 of 13"
+   },
+   "draws_per_law": 2000,
+   "seconds": 165.8
+  },
+  {
+   "fault": "delta-doubled",
+   "area": "stream",
+   "what": "one streamed content delta is sent twice",
+   "result": "caught",
+   "caught_by": "actor.text.stream",
+   "note": "content 'The answer answer is 42.'",
+   "messages_changed": {
+    "actor": "1 of 13"
+   },
+   "draws_per_law": 2000,
+   "seconds": 4.0
+  },
+  {
+   "fault": "delta-swapped",
+   "area": "stream",
+   "what": "two streamed content deltas arrive in the wrong order",
+   "result": "caught",
+   "caught_by": "actor.text.stream",
+   "note": "content ' answerThe is 42.'",
+   "messages_changed": {
+    "actor": "1 of 13"
+   },
+   "draws_per_law": 2000,
+   "seconds": 67.0
+  },
+  {
+   "fault": "arguments-delta-dropped",
+   "area": "stream",
+   "what": "one streamed piece of the tool arguments is lost",
+   "result": "caught",
+   "caught_by": "actor.tool-call.stream",
+   "note": "tool calls [('get_weather', '{\"\": \"Paris\"}')]",
+   "messages_changed": {
+    "actor": "1 of 33"
+   },
+   "draws_per_law": 2000,
+   "seconds": 7.1
+  },
+  {
+   "fault": "native-delta-dropped",
+   "area": "stream",
+   "what": "one event of a streamed /completion is lost",
+   "result": "caught",
+   "caught_by": "draw.stream",
+   "note": "the two samples differ",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "draw": "1 of 11"
+   },
+   "draws_per_law": 2000,
+   "seconds": 18.8
+  },
+  {
+   "fault": "utf8-split",
+   "area": "stream",
+   "what": "a character split over two tokens is streamed as replacement characters",
+   "result": "caught",
+   "caught_by": "actor.text-unicode.stream",
+   "note": "content 'Zażółć gęślą jaźń — 日本語のテキスト ��🚀 naïve café, 5 € each'",
+   "messages_changed": {
+    "actor": "1 of 19"
+   },
+   "draws_per_law": 2000,
+   "seconds": 4.7
+  },
+  {
+   "fault": "stream-call-index",
+   "area": "stream",
+   "what": "both streamed tool calls carry index 0",
+   "result": "caught",
+   "caught_by": "actor.tool-calls-two.stream",
+   "note": "tool calls [('get_weatherrun_python', 'INVALID (Extra data: line 1 column 17 (char 16)): {\"city\": \"Oslo\"}{\"code\": \"print(1)\"}')]",
+   "messages_changed": {
+    "actor": "1 of 65"
+   },
+   "draws_per_law": 2000,
+   "seconds": 9.8
+  },
+  {
+   "fault": "stream-name-repeated",
+   "area": "stream",
+   "what": "every streamed piece of a tool call repeats the function name",
+   "result": "caught",
+   "caught_by": "actor.tool-call.stream",
+   "note": "tool calls [('get_weatherget_weatherget_weatherget_weatherget_weatherget_weatherget_weather', '{\"city\": \"Paris\"}')]",
+   "messages_changed": {
+    "actor": "1 of 33"
+   },
+   "draws_per_law": 2000,
+   "seconds": 5.5
+  },
+  {
+   "fault": "stream-finish-missing",
+   "area": "stream",
+   "what": "no streamed chunk carries a finish_reason",
+   "result": "caught",
+   "caught_by": "actor.text.stream",
+   "note": "finish_reason None; no finish_reason (choice 0)",
+   "messages_changed": {
+    "actor": "1 of 13"
+   },
+   "draws_per_law": 2000,
+   "seconds": 158.1
+  },
+  {
+   "fault": "stream-finish-early",
+   "area": "stream",
+   "what": "finish_reason is already set on the second chunk, before the content has ended",
+   "result": "caught",
+   "caught_by": "actor.text.stream",
+   "note": "text or tool calls arrive after finish_reason; finish_reason is sent twice",
+   "messages_changed": {
+    "actor": "1 of 13"
+   },
+   "draws_per_law": 2000,
+   "seconds": 3.8
+  },
+  {
+   "fault": "stream-not-streamed",
+   "area": "stream",
+   "what": "the text arrives in one piece at the end instead of as it is generated",
+   "result": "caught",
+   "caught_by": "actor.text.stream",
+   "note": "the text came in one piece, not as it was written",
+   "messages_changed": {
+    "actor": "1 of 13"
+   },
+   "draws_per_law": 2000,
+   "seconds": 33.3
+  },
+  {
+   "fault": "stream-role-missing",
+   "area": "stream",
+   "what": "no streamed delta carries the role",
+   "result": "caught",
+   "caught_by": "actor.text.stream",
+   "note": "no delta carries the role assistant (choice 0)",
+   "messages_changed": {
+    "actor": "1 of 13"
+   },
+   "draws_per_law": 2000,
+   "seconds": 3.9
+  },
+  {
+   "fault": "stream-done-missing",
+   "area": "stream",
+   "what": "the stream ends without data: [DONE]",
+   "result": "caught",
+   "caught_by": "actor.text.stream",
+   "note": "the stream ended without data: [DONE]",
+   "messages_changed": {
+    "actor": "1 of 13"
+   },
+   "draws_per_law": 2000,
+   "seconds": 5.5
+  },
+  {
+   "fault": "stream-error-event",
+   "area": "stream",
+   "what": "a streamed reply contains an error event",
+   "result": "caught",
+   "caught_by": "dice.reported.stream",
+   "note": "error event: {\"code\": 500, \"message\": \"internal error\", \"type\": \"server_error\"}",
+   "messages_changed": {
+    "dice": "1 of 2"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.2
+  },
+  {
+   "fault": "prompt_tokens-plus-1",
+   "area": "bookkeeping",
+   "what": "usage.prompt_tokens is one too high",
+   "result": "caught",
+   "caught_by": "mirror.usage.system-user",
+   "note": "prompt_tokens is 31, the model received 30; total_tokens is 286, not the sum",
+   "messages_changed": {
+    "mirror": "1 of 4"
+   },
+   "draws_per_law": 2000,
+   "seconds": 2.1
+  },
+  {
+   "fault": "completion_tokens-plus-1",
+   "area": "bookkeeping",
+   "what": "usage.completion_tokens is one too high",
+   "result": "caught",
+   "caught_by": "mirror.usage.system-user",
+   "note": "completion_tokens is 257, the model wrote 256; total_tokens is 286, not the sum",
+   "messages_changed": {
+    "mirror": "1 of 4"
+   },
+   "draws_per_law": 2000,
+   "seconds": 2.1
+  },
+  {
+   "fault": "total_tokens-plus-1",
+   "area": "bookkeeping",
+   "what": "usage.total_tokens is one too high",
+   "result": "caught",
+   "caught_by": "mirror.usage.system-user",
+   "note": "total_tokens is 287, not the sum",
+   "messages_changed": {
+    "mirror": "1 of 4"
+   },
+   "draws_per_law": 2000,
+   "seconds": 25.5
+  },
+  {
+   "fault": "cached_tokens-wrong",
+   "area": "bookkeeping",
+   "what": "usage.prompt_tokens_details.cached_tokens is larger than the prompt",
+   "result": "caught",
+   "caught_by": "actor.text.plain",
+   "note": "cached_tokens is 261 for a prompt of 260",
+   "messages_changed": {
+    "actor": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 3.7
+  },
+  {
+   "fault": "native-counts-plus-1",
+   "area": "bookkeeping",
+   "what": "tokens_evaluated and tokens_predicted of /completion are one too high",
+   "result": "caught",
+   "caught_by": "dice.counts",
+   "note": "the counts are wrong",
+   "messages_changed": {
+    "dice": "2 of 4"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.5
+  },
+  {
+   "fault": "native-stop-type",
+   "area": "bookkeeping",
+   "what": "/completion says it stopped at an end token when it hit the length limit",
+   "result": "caught",
+   "caught_by": "dice.counts",
+   "note": "the counts are wrong",
+   "messages_changed": {
+    "dice": "2 of 4"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.2
+  },
+  {
+   "fault": "native-one-token-short",
+   "area": "bookkeeping",
+   "what": "/completion generates one token fewer than n_predict",
+   "result": "caught",
+   "caught_by": "dice.reported.completion",
+   "note": "15 records for 16 tokens",
+   "messages_changed": {
+    "dice": "1 of 3"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.3
+  },
+  {
+   "fault": "max_tokens-plus-1",
+   "area": "bookkeeping",
+   "what": "chat completions generates one token more than max_tokens",
+   "result": "caught",
+   "caught_by": "actor.max-tokens.plain",
+   "note": "content 'one two three four five'; completion_tokens is 5, the model wrote 4",
+   "messages_changed": {
+    "actor": "31 of 84"
+   },
+   "draws_per_law": 2000,
+   "seconds": 8.3
+  },
+  {
+   "fault": "choice-indexes-swapped",
+   "area": "bookkeeping",
+   "what": "the two choices of n = 2 carry each other's index",
+   "result": "caught",
+   "caught_by": "actor.n-choices",
+   "note": "choice indexes [1, 0]",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "actor": "1 of 130"
+   },
+   "draws_per_law": 2000,
+   "seconds": 10.8
+  },
+  {
+   "fault": "choice-index-twice",
+   "area": "bookkeeping",
+   "what": "both choices of n = 2 carry index 0",
+   "result": "caught",
+   "caught_by": "actor.n-choices",
+   "note": "choice indexes [0, 0]",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "actor": "1 of 130"
+   },
+   "draws_per_law": 2000,
+   "seconds": 11.1
+  },
+  {
+   "fault": "choice-repeated",
+   "area": "bookkeeping",
+   "what": "the second choice of n = 2 is a copy of the first",
+   "result": "caught",
+   "caught_by": "draw.n-choices",
+   "note": "the choices are identical",
+   "messages_changed": {
+    "dice": "0 of 41",
+    "actor": "0 of 130",
+    "draw": "1 of 7"
+   },
+   "draws_per_law": 2000,
+   "seconds": 39.8
+  },
+  {
+   "fault": "finish-tool_calls-as-stop",
+   "area": "bookkeeping",
+   "what": "finish_reason is stop for a tool call",
+   "result": "caught",
+   "caught_by": "actor.tool-call.plain",
+   "note": "finish_reason 'stop'",
+   "messages_changed": {
+    "actor": "1 of 32"
+   },
+   "draws_per_law": 2000,
+   "seconds": 5.3
+  },
+  {
+   "fault": "finish-length-as-stop",
+   "area": "bookkeeping",
+   "what": "finish_reason is stop when max_tokens was reached",
+   "result": "caught",
+   "caught_by": "actor.max-tokens.plain",
+   "note": "finish_reason 'stop'",
+   "messages_changed": {
+    "actor": "1 of 84"
+   },
+   "draws_per_law": 2000,
+   "seconds": 81.6
+  },
+  {
+   "fault": "finish-stop-as-length",
+   "area": "bookkeeping",
+   "what": "finish_reason is length for a reply that ended by itself",
+   "result": "caught",
+   "caught_by": "actor.text.plain",
+   "note": "finish_reason 'length'",
+   "messages_changed": {
+    "actor": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 4.1
+  },
+  {
+   "fault": "tool-ids-equal",
+   "area": "bookkeeping",
+   "what": "all tool calls carry the same id",
+   "result": "caught",
+   "caught_by": "actor.tool-calls-two.plain",
+   "note": "two tool calls carry the same id",
+   "messages_changed": {
+    "actor": "13 of 64"
+   },
+   "draws_per_law": 2000,
+   "seconds": 10.7
+  },
+  {
+   "fault": "tool-ids-missing",
+   "area": "bookkeeping",
+   "what": "tool calls carry no id",
+   "result": "caught",
+   "caught_by": "actor.tool-call.plain",
+   "note": "a tool call has no id",
+   "messages_changed": {
+    "actor": "1 of 32"
+   },
+   "draws_per_law": 2000,
+   "seconds": 6.0
+  },
+  {
+   "fault": "tool-type-missing",
+   "area": "bookkeeping",
+   "what": "tool calls carry no type",
+   "result": "caught",
+   "caught_by": "actor.tool-call.plain",
+   "note": "tool call type is [None], not function",
+   "messages_changed": {
+    "actor": "1 of 32"
+   },
+   "draws_per_law": 2000,
+   "seconds": 5.0
+  },
+  {
+   "fault": "replies-mixed-up",
+   "area": "bookkeeping",
+   "what": "one parallel request in 20 gets another request's reply",
+   "result": "caught",
+   "caught_by": "mirror.parallel",
+   "note": "2 wrong",
+   "messages_changed": {
+    "mirror": "2 of 76"
+   },
+   "draws_per_law": 2000,
+   "seconds": 99.6
+  },
+  {
+   "fault": "cache-one-token-stale",
+   "area": "bookkeeping",
+   "what": "with the prompt cache on, one token of a longer prompt is a stale one",
+   "result": "caught",
+   "caught_by": "mirror.parallel",
+   "note": "42 wrong",
+   "messages_changed": {
+    "mirror": "42 of 76"
+   },
+   "draws_per_law": 2000,
+   "seconds": 35.6
+  },
+  {
+   "fault": "prompt-rstrip",
+   "area": "prompt",
+   "what": "trailing white space of every message is trimmed",
+   "result": "caught",
+   "caught_by": "mirror.prompt.white-space",
+   "note": "the rendered text differs: at character 49, expected '  <|im_end|>\\n<|im_start|>user\\n x\\r\\ny \\n<|i', got '<|im_end|>\\n<|im_start|>user\\n x\\r\\ny<|im_en'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 8.0
+  },
+  {
+   "fault": "prompt-lstrip",
+   "area": "prompt",
+   "what": "leading white space of every message is trimmed",
+   "result": "caught",
+   "caught_by": "mirror.prompt.white-space",
+   "note": "the rendered text differs: at character 19, expected '  two spaces before, two after  <|im_end', got 'two spaces before, two after  <|im_end|>'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 61.0
+  },
+  {
+   "fault": "prompt-crlf",
+   "area": "prompt",
+   "what": "CR LF in a message becomes LF",
+   "result": "caught",
+   "caught_by": "mirror.prompt.white-space",
+   "note": "the rendered text differs: at character 81, expected '\\r\\ny \\n<|im_end|>\\n<|im_start|>assistant\\nz<', got '\\ny \\n<|im_end|>\\n<|im_start|>assistant\\nz<|'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 7.5
+  },
+  {
+   "fault": "prompt-nfd",
+   "area": "prompt",
+   "what": "accented letters of a message are taken apart",
+   "result": "caught",
+   "caught_by": "mirror.prompt.user-unicode",
+   "note": "the rendered text differs: at character 19, expected 'żółć gęślą jaźń, 日本語, 🧪 and a tab\\there<|', got 'żółć gęślą jaźń, 日本語, 🧪 and a ta'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 6"
+   },
+   "draws_per_law": 2000,
+   "seconds": 2.8
+  },
+  {
+   "fault": "prompt-tab-as-space",
+   "area": "prompt",
+   "what": "a tab in a message becomes a space",
+   "result": "caught",
+   "caught_by": "mirror.prompt.user-unicode",
+   "note": "the rendered text differs: at character 52, expected '\\there<|im_end|>\\n<|im_start|>assistant\\n', got ' here<|im_end|>\\n<|im_start|>assistant\\n'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 6"
+   },
+   "draws_per_law": 2000,
+   "seconds": 2.8
+  },
+  {
+   "fault": "prompt-newline-added",
+   "area": "prompt",
+   "what": "a newline is added to the last message",
+   "result": "caught",
+   "caught_by": "mirror.prompt.system-user",
+   "note": "the rendered text differs: at character 89, expected '<|im_end|>\\n<|im_start|>assistant\\n', got '\\n<|im_end|>\\n<|im_start|>assistant\\n'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 3"
+   },
+   "draws_per_law": 2000,
+   "seconds": 1.7
+  },
+  {
+   "fault": "prompt-system-dropped",
+   "area": "prompt",
+   "what": "the system message is dropped",
+   "result": "caught",
+   "caught_by": "mirror.prompt.system-user",
+   "note": "the rendered text differs: at character 12, expected 'system\\nYou are a test.<|im_end|>\\n<|im_st', got 'user\\nRead me back, please: 12345<|im_end'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 3"
+   },
+   "draws_per_law": 2000,
+   "seconds": 1.7
+  },
+  {
+   "fault": "prompt-first-turn-dropped",
+   "area": "prompt",
+   "what": "the oldest turns of a longer conversation are dropped",
+   "result": "caught",
+   "caught_by": "mirror.prompt.three-turns",
+   "note": "the rendered text differs: at character 17, expected 'First question?<|im_end|>\\n<|im_start|>as', got 'Second question?<|im_end|>\\n<|im_start|>a'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 9"
+   },
+   "draws_per_law": 2000,
+   "seconds": 9.5
+  },
+  {
+   "fault": "prompt-tool-results-dropped",
+   "area": "prompt",
+   "what": "earlier tool calls and tool results are left out of the prompt",
+   "result": "caught",
+   "caught_by": "mirror.prompt.tool-history",
+   "note": "the rendered text differs: at character 45, expected '<|im_start|>assistant\\n<tool_call>\\n{\"name', got ''; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 21"
+   },
+   "draws_per_law": 2000,
+   "seconds": 36.2
+  },
+  {
+   "fault": "prompt-history-reasoning-dropped",
+   "area": "prompt",
+   "what": "reasoning_content of earlier assistant turns is dropped",
+   "result": "caught",
+   "caught_by": "mirror.prompt.reasoning-history",
+   "note": "the rendered text differs: at character 58, expected 'hink>\\nI need the weather.\\n</think>\\n\\n<too', got 'ool_call>\\n{\"name\": \"get_weather\", \"argum'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 24"
+   },
+   "draws_per_law": 2000,
+   "seconds": 36.6
+  },
+  {
+   "fault": "prompt-no-generation-prompt",
+   "area": "prompt",
+   "what": "the opening of the assistant's turn is missing from the prompt",
+   "result": "caught",
+   "caught_by": "mirror.chat.system-user",
+   "note": "the reply differs: at character 227, expected 'system\\nYou are a test.Ի\\nՋuser\\nRead me ba', got 'ՋՋՋsystem\\nYou are a test.Ի\\nՋuser\\nRead me'",
+   "messages_changed": {
+    "mirror": "1 of 4"
+   },
+   "draws_per_law": 2000,
+   "seconds": 2.2
+  },
+  {
+   "fault": "tools-keys-sorted",
+   "area": "prompt",
+   "what": "the keys of tool definitions are put in alphabetical order",
+   "result": "caught",
+   "caught_by": "mirror.prompt.with-tool",
+   "note": "the rendered text differs: at character 345, expected 'type\": \"object\", \"properties\": {\"city\": ', got 'properties\": {\"city\": {\"type\": \"string\"}'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 18"
+   },
+   "draws_per_law": 2000,
+   "seconds": 69.1
+  },
+  {
+   "fault": "tools-html-escaped",
+   "area": "prompt",
+   "what": "< > & ' in tool definitions are written as \\u003c and so on",
+   "result": "caught",
+   "caught_by": "mirror.prompt.with-tool",
+   "note": "the rendered text differs: at character 280, expected '< 50 & \\\\\"wind\\\\\", \\'gusts\\' > 3, in Zürich ', got '\\\\\\\\u003c 50 \\\\\\\\u0026 \\\\\"wind\\\\\", \\\\\\\\u0027gust'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 18"
+   },
+   "draws_per_law": 2000,
+   "seconds": 36.5
+  },
+  {
+   "fault": "tools-ascii-escaped",
+   "area": "prompt",
+   "what": "non-ASCII text in tool definitions is written as \\u escapes",
+   "result": "caught",
+   "caught_by": "mirror.prompt.with-tool",
+   "note": "the rendered text differs: at character 314, expected 'ürich or 東京.\", \"parameters\": {\"type\": \"o', got '\\\\\\\\u00fcrich or \\\\\\\\u6771\\\\\\\\u4eac.\", \"parame'; the token ids differ",
+   "messages_changed": {
+    "mirror": "1 of 18"
+   },
+   "draws_per_law": 2000,
+   "seconds": 248.0
+  },
+  {
+   "fault": "tools-second-dropped",
+   "area": "prompt",
+   "what": "only the first of several tool definitions reaches the server",
+   "result": "caught",
+   "caught_by": "actor.tool-calls-two.plain",
+   "note": "tool calls [('get_weather', '{\"city\": \"Oslo\"}'), ('get_weather', 'INVALID (Expecting value: line 3 column 29 (char 31)): {\\n\\n\\t\\t\\t\\t     \\t\\t\\t\\t     \\t\\t\"city\" :')]; finish_reason 'length'; complet",
+   "messages_changed": {
+    "mirror": "0 of 76",
+    "actor": "7 of 64"
+   },
+   "draws_per_law": 2000,
+   "seconds": 27.3
+  },
+  {
+   "fault": "text-prompt-bos",
+   "area": "prompt",
+   "what": "an extra begin token is put in front of a text prompt given to /completion",
+   "result": "caught",
+   "caught_by": "actor.text.plain",
+   "note": "prompt_tokens is 260, the model received 261",
+   "messages_changed": {
+    "actor": "2 of 12"
+   },
+   "draws_per_law": 2000,
+   "seconds": 56.6
+  },
+  {
+   "fault": "token-prompt-first-lost",
+   "area": "prompt",
+   "what": "the first token of a token-list prompt is lost",
+   "result": "caught",
+   "caught_by": "mirror.parallel",
+   "note": "48 wrong",
+   "messages_changed": {
+    "mirror": "48 of 76"
+   },
+   "draws_per_law": 2000,
+   "seconds": 67.4
+  },
+  {
+   "fault": "stream-usage-wrong",
+   "area": "bookkeeping",
+   "what": "usage.prompt_tokens in the last streamed chunk is one too high",
+   "result": "caught",
+   "caught_by": "actor.text.stream",
+   "note": "streamed prompt_tokens is 261, the model received 260; streamed total_tokens is 268, not the sum",
+   "messages_changed": {
+    "actor": "1 of 13"
+   },
+   "draws_per_law": 2000,
+   "seconds": 6.9
+  },
+  {
+   "fault": "stream-logprobs-lost",
+   "area": "probabilities",
+   "what": "streamed chunks carry no probability records",
+   "result": "caught",
+   "caught_by": "dice.reported.stream",
+   "note": "0 records for 16 tokens",
+   "messages_changed": {
+    "actor": "0 of 130",
+    "dice": "1 of 2"
+   },
+   "draws_per_law": 2000,
+   "seconds": 9.7
+  },
+  {
+   "fault": "later-logprobs-wrong",
+   "area": "probabilities",
+   "what": "alternatives are right for the first generated token and off by 1.0 for every later one",
+   "result": "caught",
+   "caught_by": "dice.reported.chat",
+   "note": "record 1: alternative '0': 0.110363844, designed 0.300000004; record 1: alternative '1': 0.073575886, designed 0.199999999; record 1: alternative '2': 0.055181922, designed 0.150000002; record 1: alte",
+   "messages_changed": {
+    "dice": "1 of 1"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.3
+  }
+ ]
+}
