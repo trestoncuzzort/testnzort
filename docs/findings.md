@@ -66,14 +66,14 @@ Run on 2026-12-24 with the Qwen3 instruments, through each engine's OpenAI-style
 
 | Engine | Probabilities and drawn tokens | Prompts and replies |
 |---|---|---|
-| vLLM 0.35.0 | not finished, see below | 103 of 104 pass |
+| vLLM 0.35.0 | no result, see below | 103 of 104 pass |
 | SGLang 1.0.1, 16-bit weights | 10 of 10 pass | 106 of 106 pass |
 | Ollama 0.40.25 | 7 of 8 pass | 94 of 104 pass |
 | llama-cpp-python 0.3.38 | 9 of 10 pass | replies only: 32 of 77 pass, see below |
 
 Checks that report without judging are not counted.
 
-**vLLM.** The one failure is known upstream ([issue 45167](https://github.com/vllm-project/vllm/issues/45167), open): when a string argument of a tool call contains the text `</tool_call>`, the call is lost. The non-streamed reply returns it as plain text; the streamed one returns a call whose arguments break off in the middle, `{"code": "print(1) #`. On the dice, vLLM did not answer the first request within the four minutes we gave it; it was compiling attention code for a model of this unusual shape. Its sampling is therefore unchecked.
+**vLLM.** The one failure is known upstream ([issue 45167](https://github.com/vllm-project/vllm/issues/45167), open): when a string argument of a tool call contains the text `</tool_call>`, the call is lost. The non-streamed reply returns it as plain text; the streamed one returns a call whose arguments break off in the middle, `{"code": "print(1) #`. On the dice we have no result. vLLM had not answered the first request when we stopped it, and we stopped every attempt less than four minutes after starting the server. In the attempt we looked into, it was compiling attention code. Given more time it may well answer. Its sampling is therefore unchecked.
 
 **SGLang.** No failure. It does not start with 32-bit weights (one of its kernels lacks that type), so the expected probabilities were computed from the 16-bit values.
 

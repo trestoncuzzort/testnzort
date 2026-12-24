@@ -30,7 +30,7 @@ All of them are bugs of llama.cpp's server.
 
 All 21 hold. They were last run together on 2026-12-24, on a 16-thread Linux x64 machine.
 
-Run one with `python tools/retro.py retro/SLUG`, or all with `python tools/retro.py retro/* --jobs 4`. The runner downloads both builds (llama.cpp's own Linux x64 CPU release binaries), builds the models the case needs, runs the case on each build and writes `result.json`.
+Run one with `.venv/bin/python tools/retro.py retro/SLUG`, or all with `.venv/bin/python tools/retro.py retro/* --jobs 4`. The runner downloads both builds (llama.cpp's own Linux x64 CPU release binaries), builds the models the case needs, runs the case on each build and writes `result.json`.
 
 ## Writing a case
 
@@ -41,7 +41,7 @@ A case is a folder `retro/SLUG/` with:
 - `result.json`: written by the runner.
 - `notes.md`: only if something needs saying, in particular when the case does not hold.
 
-`python tools/builds_around.py FIX_COMMIT` prints the release tags on either side of a commit.
+`.venv/bin/python tools/builds_around.py FIX_COMMIT` prints the release tags on either side of a commit.
 
 What makes a case good:
 
