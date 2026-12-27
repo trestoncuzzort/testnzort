@@ -9,6 +9,7 @@ import json
 
 import numpy as np
 
+from . import moe
 from .instruments import Instrument
 from .tok import Family
 
@@ -72,7 +73,7 @@ def gguf_name(name: str) -> str:
              "self_attn.v_proj.weight": "attn_v.weight", "self_attn.o_proj.weight": "attn_output.weight",
              "mlp.gate_proj.weight": "ffn_gate.weight", "mlp.up_proj.weight": "ffn_up.weight",
              "mlp.down_proj.weight": "ffn_down.weight", "input_layernorm.weight": "attn_norm.weight",
-             "post_attention_layernorm.weight": "ffn_norm.weight"}
+             "post_attention_layernorm.weight": "ffn_norm.weight", **moe.GGUF_NAMES}
     return f"blk.{blk}.{table[rest]}"
 
 
@@ -90,6 +91,7 @@ def write_gguf(inst: Instrument, fam: Family, path: str, name: str, extra_meta: 
     w.add_feed_forward_length(cfg["intermediate_size"])
     w.add_head_count(heads)
     w.add_head_count_kv(cfg["num_key_value_heads"])
+    moe.add_expert_counts(w, cfg)
     w.add_rope_freq_base(cfg["rope_theta"])
     w.add_layer_norm_rms_eps(cfg["rms_norm_eps"])
     w.add_key_length(hidden // heads)
@@ -127,8 +129,9 @@ def write_gguf(inst: Instrument, fam: Family, path: str, name: str, extra_meta: 
     w.add_string("testnzort.weights_sha256", inst.digest())
     w.add_string("testnzort.meta", json.dumps({**inst.meta, **(extra_meta or {})}, sort_keys=True))
 
-    for hf_name in sorted(inst.tensors):
-        a = np.ascontiguousarray(inst.tensors[hf_name], dtype=np.float32)
+    tensors = moe.merged(inst.tensors)
+    for hf_name in sorted(tensors):
+        a = np.ascontiguousarray(tensors[hf_name], dtype=np.float32)
         if hf_name.endswith(("q_proj.weight", "k_proj.weight")):
             a = np.ascontiguousarray(_unpermute(a, heads))
         w.add_tensor(gguf_name(hf_name), a)

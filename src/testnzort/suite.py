@@ -1139,11 +1139,15 @@ def actor_checks(run: Run, cases=None):
             run.attempt("actor.n-choices", "n = 2", n_two)
 
 
+from . import moechecks  # noqa: E402  at the end, because it uses this module
+
 GROUPS = {"dice": dice_checks, "draw": draw_checks, "walk": walk_checks, "mirror": mirror_checks, "actor": actor_checks, "state": state_checks,
-          "hybrid": hybrid_checks}
-NATIVE_ONLY = ("walk", "state", "hybrid")                 # these need llama.cpp's own endpoints, or its command line
+          "hybrid": hybrid_checks,
+          "moe": lambda run: moechecks.moe_checks(run),
+          "moedraw": lambda run: moechecks.moe_draw_checks(run)}
+NATIVE_ONLY = ("walk", "state", "hybrid", "moe", "moedraw")       # these need llama.cpp's own endpoints, or its command line
 INSTRUMENTS_OF = {"dice": ("dice",), "draw": ("dice",), "walk": ("walk",), "mirror": ("mirror", "actor"), "actor": ("actor",),
-                  "state": ("mirror", "actor", "walk", "dice"), "hybrid": ("hybrid",)}
+                  "state": ("mirror", "actor", "walk", "dice"), "hybrid": ("hybrid",), "moe": ("moe",), "moedraw": ("moe",)}
 
 
 def _hardware() -> dict:

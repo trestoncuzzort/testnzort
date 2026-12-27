@@ -7,6 +7,7 @@ import os
 from . import __version__
 from . import hybrid as H
 from . import instruments as I
+from . import moe
 from .ggufio import write_gguf
 from .tok import Family, _sha256, make_glyphs
 
@@ -48,6 +49,9 @@ def build_all(fam: Family, out_dir: str, *, which=("dice", "walk", "mirror", "ac
         elif kind == "hybrid":
             inst = H.build_hybrid(fam.vocab, glyphs.cycle, blank=H.pick_blank(fam, glyphs), **fam.ids())
             extra = {"glyphs": glyphs.to_json()}
+        elif kind == "moe":
+            inst = moe.build_moe(fam.vocab, dice_faces(fam), **fam.ids())
+            extra = {"face_text": DICE_FACES}
         else:
             raise ValueError(kind)
         name = f"{kind}-{fam.name}"
