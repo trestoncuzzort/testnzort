@@ -4,11 +4,12 @@ import json
 import os
 import sys
 
+import pytest
+
 from testnzort import cli
 from testnzort.suite import GROUPS, INSTRUMENTS_OF
 
 ROOT = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..")
-LIST = os.path.join(ROOT, "known", "llama.cpp-b13642.json")
 FAMILIES = {os.path.splitext(os.path.basename(p))[0] for p in glob.glob(os.path.join(ROOT, "src", "testnzort", "families", "*.json"))}
 sys.path.insert(0, os.path.join(ROOT, "tools"))
 
@@ -22,8 +23,9 @@ def test_an_entry_can_differ_by_family(tmp_path):
     assert cli.load_known(str(path), "gpt-oss") == {}
 
 
-def test_the_list_names_real_groups_and_families():
-    with open(LIST, encoding="utf-8") as f:
+@pytest.mark.parametrize("path", [p for p in sorted(glob.glob(os.path.join(ROOT, "known", "*.json"))) if not p.endswith("engines.json")], ids=os.path.basename)
+def test_the_list_names_real_groups_and_families(path):
+    with open(path, encoding="utf-8") as f:
         entries = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
     for cid, e in entries.items():
         assert cid.split(".")[0] in GROUPS and e["why"] and e["observed"], cid

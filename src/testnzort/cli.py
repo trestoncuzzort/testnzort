@@ -86,7 +86,8 @@ def cmd_run(args):
     if args.receipt:
         open(args.receipt, "a").close()
     run = Run(_family(args), manifest, args.models, args.llama_server, args.work or os.path.join(args.models, "work"), draws=args.draws,
-              server_args=tuple(args.server_arg or ()), jinja=not args.no_jinja, profile=args.engine, url=args.url, model=args.model, width=max(1, args.jobs), weights=args.weights)
+              server_args=tuple(args.server_arg or ()), jinja=not args.no_jinja, profile=args.engine, url=args.url, model=args.model, width=max(1, args.jobs), weights=args.weights,
+              gpu_layers=args.gpu_layers)
     receipt = run_all(run, groups, jobs=args.jobs)
     outcome = compare_with_known(receipt["results"], known, receipt["groups"])
     receipt["outcome"] = {**outcome, "known": {k: known[k]["why"] for k in outcome["known"]}}
@@ -148,6 +149,8 @@ def main(argv=None):
     r.add_argument("--receipt", help="write the full result as JSON here")
     r.add_argument("--work", help="folder for server logs")
     r.add_argument("--server-arg", action="append", help="extra argument for llama-server; write --server-arg=--option (repeatable)")
+    r.add_argument("--gpu-layers", type=int, default=int(os.environ.get("TESTNZORT_GPU_LAYERS", "0")), metavar="N",
+                   help="layers llama-server puts on a graphics card (its -ngl; 999 for all; default 0). A server whose log does not show them there is an error")
     r.add_argument("--no-jinja", action="store_true", help="do not pass --jinja (for builds that predate it)")
     r.add_argument("--known", help="JSON file of failures expected for this build; the run then fails only on other failures, or when a listed one passes")
     r.set_defaults(fn=cmd_run)

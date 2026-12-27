@@ -20,7 +20,7 @@
   "adapter.init-without-apply.drawn": "--lora-init-without-apply leaves the adapters at scale 1: https://github.com/ggml-org/llama.cpp/issues/28674 (closed as stale; fix proposed in pull request 28707, open)",
   "adapter.request-empty.stated": "an empty lora list in a request is treated as if the field were missing: https://github.com/ggml-org/llama.cpp/issues/28674 (closed as stale; fix proposed in pull request 28707, open)"
  },
- "caught": 133,
+ "caught": 134,
  "missed": 1,
  "broken": 0,
  "faults": [
@@ -409,6 +409,19 @@
    },
    "draws_per_law": 2000,
    "seconds": 0.1
+  },
+  {
+   "fault": "alternative-displaced",
+   "area": "probabilities",
+   "what": "a drawn token that is not among the most likely takes the place of one that is (vLLM issue 72314)",
+   "result": "caught",
+   "caught_by": "dice.reported.short-list",
+   "note": "record 0: the alternatives are 7, 0, the most likely tokens are 0, 1; record 1: the alternatives are 6, 0, the most likely tokens are 0, 1; record 3: the alternatives are 7, 0, the most likely tokens ",
+   "messages_changed": {
+    "dice": "1 of 3"
+   },
+   "draws_per_law": 2000,
+   "seconds": 0.4
   },
   {
    "fault": "own-logprob-wrong",

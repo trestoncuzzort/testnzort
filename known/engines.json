@@ -237,13 +237,13 @@
    "check": "n-choices"
   },
   {
-   "id": "vllm-order",
+   "id": "vllm-short-list",
    "engine": "vllm",
-   "title": "the sampled token stands first among the alternatives",
-   "class": "difference",
-   "why": "OpenAI's API reference states no order. vLLM puts the sampled token first and the others behind it by probability ([logprobs.py](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/logprobs.py#L577)); the probabilities are right. The same order has a worse effect that this check does not reach: a sampled token outside the asked number pushes out the last alternative ([72314](https://github.com/vllm-project/vllm/issues/72314)).",
-   "note": "the alternatives are",
-   "check": "dice\\.reported"
+   "title": "the drawn token pushes a more likely one off a short list",
+   "class": "defect",
+   "why": "Definition: OpenAI's API reference, `top_logprobs` is the number of most likely tokens to return. vLLM puts the drawn token first and then cuts the list to that number ([serving.py](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/entrypoints/generate/base/serving.py#L359)), so a drawn token that is not among them costs the last one its place. Known: [72314](https://github.com/vllm-project/vllm/issues/72314), with a fix proposed in [76815](https://github.com/vllm-project/vllm/pull/76815).",
+   "note": "the most likely tokens are",
+   "check": "dice\\.reported\\.short-list"
   }
  ]
 }

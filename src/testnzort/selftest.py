@@ -14,7 +14,7 @@ import urllib.request
 import zipfile
 
 from .build import build_all
-from .llamacpp import _lib_env
+from .llamacpp import LlamaServer, _lib_env
 from .suite import ERROR, FAIL, INFO, INSTRUMENTS_OF, Run, run_all, usable_cores
 from .tok import _sha256, fetch_family, load_family
 
@@ -103,6 +103,31 @@ def must_start(server: str):
         raise Problem(f"{server} does not start (exit code {p.returncode}): {(p.stderr + p.stdout).strip()[-600:]}")
 
 
+def must_use_the_card(server: str, model: str, log: str):
+    """With TESTNZORT_GPU_LAYERS set, every engine of the run must have its layers on a graphics card, or it stops. A build
+    or a machine that cannot do that is said once, before the run."""
+    layers = int(os.environ.get("TESTNZORT_GPU_LAYERS", "0"))
+    if layers:
+        try:
+            with LlamaServer(server, model, slots=1, ctx=512, gpu_layers=layers, log_path=log):
+                pass
+        except RuntimeError as e:
+            raise Problem(f"TESTNZORT_GPU_LAYERS={layers} asks for layers on a graphics card, and {server} did not put them there: {e}\n"
+                          "llama.cpp's CPU release has no code for one; give a build that has with --llama-server, or unset the variable") from None
+
+
+def on_the_card(receipt: dict) -> list[str]:
+    """What the engines' own logs say about the graphics card."""
+    seen = list(receipt["engine"].get("offload", {}).values())
+    if not seen:
+        return []
+    cards = sorted({f"{d['description']} ({d['device']})" for s in seen for d in s["devices"]})
+    counts = [x for s in seen for x in s["layers"]]
+    part = sum(on < of for on, of in counts)
+    return [f"  graphics card: {', '.join(cards)}; " + (f"{part} of {len(counts)} models had only some of their layers there" if part else
+            f"every layer of every model was there, in all {_count(len(seen), 'engine start', 'engine starts')}")]
+
+
 def known_file() -> str:
     """In an installed package the list lies beside this module, in a clone at the top of the repository."""
     here, name = os.path.dirname(os.path.abspath(__file__)), f"llama.cpp-{TAG}.json"
@@ -184,6 +209,7 @@ def summary_lines(receipt: dict, outcome: dict, known: dict, *, own_build: bool)
     if outcome["healed"]:
         out.append(f"  known for {where}, but right in this run: {', '.join(outcome['healed'])}")
     out += coverage(receipt)
+    out += on_the_card(receipt)
     if own_build and not receipt["hardware"]["gpu_layers"]:
         out.append("  no layers were put on a GPU; to test that, set TESTNZORT_GPU_LAYERS=999 and run again")
     if new:
@@ -214,6 +240,7 @@ def cmd_selftest(args):
         fam = load_family(fetch_family("qwen3", cache), "qwen3")
         models = os.path.join(home, "models")
         manifest = build_all(fam, models)
+        must_use_the_card(server, os.path.join(models, manifest["instruments"]["dice"]["gguf"]), os.path.join(home, "graphics-card.log"))
     except Problem as e:
         sys.exit(f"testnzort selftest: {e}")
     except OSError as e:                                         # no network, no space, no permission

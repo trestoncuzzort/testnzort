@@ -31,6 +31,9 @@ class Moe:
         self.others = run.fam.vocab - len(self.ids)
         self.other = next(t for t in run.fam.encode("the") if t not in self.index)
         self.cases = [*range(10), None]
+        self.compared, self.shortened = 0, {}              # records judged, and those that follow a law of `short_laws`
+        # on a graphics card a record may also follow the law of a gate matrix read with 11 bits, to the same tolerance
+        self.short = {how: {**self.meta, "scores": s} for how, s in M.short_scores(self.meta).items()} if run.gpu_layers else {}
         self.names = {c: "other" if c is None else f"after-{self.text[c]}" for c in self.cases}
 
     def token(self, case) -> int:
@@ -40,6 +43,11 @@ class Moe:
         """Every (mixture, distribution) the definition allows after this case's token."""
         return [(mix, L.from_logits(M.mixed_logits(self.meta, case, mix), self.meta["floor"], self.others))
                 for mix in M.weights(self.meta, case, k)]
+
+    def short_laws(self, case, k: int | None = None) -> list[tuple[dict, L.Dist, str]]:
+        """The same where the gate matrix is read with fewer bits, and how. Empty unless the engine is on a graphics card."""
+        return [(mix, L.from_logits(M.mixed_logits(self.meta, case, mix), self.meta["floor"], self.others), how)
+                for how, meta in self.short.items() for mix in M.weights(meta, case, k)]
 
     def prompt(self, case, length: int) -> list[int]:
         """Tokens of every class in turn, so that every expert has rows to work on, and the case's own token last."""
@@ -90,6 +98,15 @@ def reply_faults(moe: Moe, case, items: list[dict], tokens: list[int], n: int, k
     for pos, (item, tok) in enumerate(zip(items, tokens)):
         tries = [(record_faults(moe, item, law, k, tok), mix) for mix, law in moe.laws(last, k)]
         (faults, diff), mix = min(tries, key=lambda x: (len(x[0][0]), x[0][1]))
+        if faults:
+            for short_mix, law, how in moe.short_laws(last, k):
+                again, d = record_faults(moe, item, law, k, tok)
+                if not again:
+                    faults, diff = again, d
+                    mix = next((m for _, m in tries if set(m) == set(short_mix)), short_mix)
+                    moe.shortened[how] = moe.shortened.get(how, 0) + 1
+                    break
+        moe.compared += 1
         if faults:
             bad.append(f"record {pos}, {moe.names[last]}: " + "; ".join(faults[:3]))
         else:
@@ -232,6 +249,10 @@ def moe_checks(run):
                 run.judge(f"moe.experts-{k}", f"the same file with {k} of 8 experts per token: the right law in all 11 cases", bad, note=note,
                           expected={moe.names[c]: [moe.said(m) for m in M.weights(moe.meta, c, k)] for c in moe.cases}, request=first)
         run.attempt(f"moe.experts-{k}", f"{k} experts per token", count_check)
+    if moe.short:
+        run.record("moe.gate-precision", "on a graphics card: how many bits of the gate matrix the engine used", S.INFO, observed=moe.shortened,
+                   note="; ".join(f"{n} of {moe.compared} probability records follow the law of the {how}" for how, n in moe.shortened.items())
+                   or f"all {moe.compared} probability records follow the law of the full 24 bits")
 
 
 def moe_draw_checks(run):

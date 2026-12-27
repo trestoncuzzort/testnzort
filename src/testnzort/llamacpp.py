@@ -13,6 +13,8 @@ import urllib.error
 import urllib.request
 import uuid
 
+from . import offload
+
 # Sampler settings that switch every sampler off, so that only the ones a check names are active.
 NEUTRAL = {"temperature": 1.0, "top_k": 0, "top_p": 1.0, "min_p": 0.0, "typical_p": 1.0, "repeat_penalty": 1.0,
            "presence_penalty": 0.0, "frequency_penalty": 0.0, "dry_multiplier": 0.0, "xtc_probability": 0.0,
@@ -63,6 +65,8 @@ class Endpoint:
     """An engine that is already listening at `base`, reached by its OpenAI-style HTTP API."""
     name = "OpenAI-compatible server"
     proc = None
+    answered = False                                       # has any request to generate something been answered
+    when_silent = ""                                       # what is known about an engine that never answers one
     _open = staticmethod(urllib.request.build_opener(urllib.request.ProxyHandler({})).open)   # never through a proxy
 
     def __init__(self, base: str, model: str | None = None, headers: dict | None = None):
@@ -80,7 +84,9 @@ class Endpoint:
         deadline = time.monotonic() + timeout
         try:
             with self._open(req, timeout=timeout) as r:
-                return on_reply(r, deadline)
+                reply = on_reply(r, deadline)
+            self.answered = self.answered or body is not None
+            return reply
         except urllib.error.HTTPError as e:
             raise HttpError(e.code, e.read().decode("utf-8", "replace")) from None
         except (urllib.error.URLError, http.client.HTTPException, OSError) as e:
@@ -90,7 +96,8 @@ class Endpoint:
                     raise EngineGone(f"the engine exited with code {code} during a request to {path}") from None
                 except subprocess.TimeoutExpired:
                     pass
-            raise EngineGone(f"no complete answer from {path} within {timeout:.0f} s ({type(e).__name__}: {e})") from None
+            raise EngineGone(f"no complete answer from {path} within {timeout:.0f} s ({type(e).__name__}: {e})"
+                             + (f". {self.when_silent}" if self.when_silent and not self.answered else "")) from None
 
     @staticmethod
     def _read(r, deadline) -> bytes:
@@ -157,7 +164,7 @@ class LlamaServer(Endpoint):
         self.args, self.jinja, self.log_path, self.startup_timeout = tuple(args), jinja, log_path, startup_timeout
         self.gpu_layers = int(os.environ.get("TESTNZORT_GPU_LAYERS", "0")) if gpu_layers is None else gpu_layers
         self.threads = int(os.environ.get("TESTNZORT_THREADS", "0")) or threads
-        self.proc = self.command = self._log = None
+        self.proc = self.command = self._log = self.offload = None
 
     def __enter__(self):
         for attempt in range(3):
@@ -180,6 +187,10 @@ class LlamaServer(Endpoint):
             cmd.append("--jinja")
         if self.threads:
             cmd += ["-t", str(self.threads)]
+        if self.gpu_layers:
+            cmd += offload.VERBOSE                         # without it the log does not say where the layers went
+            if "-md" in self.args and "-ngld" not in self.args:
+                cmd += ["-ngld", str(self.gpu_layers)]     # a draft model has an option of its own
         cmd += list(self.args)
         self.command = cmd
         self._log = open(self.log_path, "w") if self.log_path else subprocess.DEVNULL
@@ -202,10 +213,23 @@ class LlamaServer(Endpoint):
             if ready:
                 served = [m.get("id") for m in self.get("/v1/models").get("data", [])]
                 if alias in served and self.proc.poll() is None:
+                    self._check_offload()
                     return
                 raise RuntimeError(f"could not bind: the server answering on port {self.port} is not the one started here (it serves {served})")
             time.sleep(0.1)
         raise RuntimeError("llama-server did not become ready in time")
+
+    def _check_offload(self):
+        """Asked for layers on a graphics card, the server must say in its log that they are there."""
+        self.offload = None
+        if self.gpu_layers:
+            if not self.log_path:
+                raise RuntimeError("layers were asked for on a graphics card, but without a log file nothing shows that they are there")
+            with open(self.log_path, encoding="utf-8", errors="replace") as f:
+                self.offload = offload.read_log(f.read())
+            bad = offload.faults(self.offload, self.gpu_layers, models=1 + ("-md" in self.args))
+            if bad:
+                raise RuntimeError(f"{'; '.join(bad)}; see {self.log_path}")
 
     def _log_tail(self, size: int = 20000) -> str:
         if not self.log_path or not os.path.exists(self.log_path):

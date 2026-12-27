@@ -85,7 +85,10 @@ def test_the_weights_are_the_papers_softmax_over_the_chosen_scores(inst):
 
 def records(moe, case, mix, alter=None):
     """What a right engine would report for one position."""
-    d = next(d for m, d in moe.laws(case) if m == mix)
+    return record_of(moe, next(d for m, d in moe.laws(case) if m == mix), alter)
+
+
+def record_of(moe, d, alter):
     p = {ch: x for ch, x in zip(moe.text, d.faces)}
     if alter:
         alter(p)
@@ -102,9 +105,27 @@ def test_the_record_check_tells_right_from_wrong(inst):
             return [500]
 
     class Run:
-        fam, manifest = Fam(), {"instruments": {"moe": {"meta": {**inst.meta, "face_text": "0123456789"}}}}
+        fam, manifest, gpu_layers = Fam(), {"instruments": {"moe": {"meta": {**inst.meta, "face_text": "0123456789"}}}}, 0
 
-    moe = C.Moe(Run)
+    class OnACard(Run):
+        gpu_layers = 999
+
+    # a gate matrix read with 11 bits: right on a card and nowhere else, and only that law, not anything near it
+    plain, card = C.Moe(Run), C.Moe(OnACard)
+    assert plain.short_laws(9) == [] and len(card.short_laws(9)) == 2
+    for mix, d, how in card.short_laws(9):
+        far = max(abs(math.log(a / b)) for a, b in zip(d.faces, card.laws(9)[0][1].faces))
+        assert 4e-3 < far < 6e-3                                       # hundreds of times the tolerance
+        for alter, right in ((None, True), (lambda p: p.update({"3": p["3"] * 1.0001}), False)):
+            shown = record_of(card, d, alter)
+            assert (C.reply_faults(card, 9, [shown], [card.ids[0]], 1)[0] == []) is right
+            assert C.reply_faults(plain, 9, [shown], [plain.ids[0]], 1)[0]
+    assert sum(card.shortened.values()) == 2 and not plain.shortened
+    half = 0.5 * np.log(card.laws(9)[0][1].faces) + 0.5 * np.log(card.short_laws(9)[0][1].faces)
+    between = record_of(card, C.L.Dist(list(np.exp(half)), d.floor_count, d.floor_each), None)
+    assert C.reply_faults(card, 9, [between], [card.ids[0]], 1)[0]
+
+    moe = plain
     for mix, _ in moe.laws(8):                                        # either answer to the open tie is right
         bad, _, choice = C.reply_faults(moe, 8, [records(moe, 8, mix)], [moe.ids[0]], 1)
         assert bad == [] and choice == {"after-8": {moe.said(mix)}}

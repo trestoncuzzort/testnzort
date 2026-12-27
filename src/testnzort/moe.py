@@ -131,6 +131,21 @@ def _cls(last: int | None) -> int:
     return 10 if last is None else last
 
 
+def short_scores(meta: dict) -> dict[str, list]:
+    """The scores that come out where a graphics card multiplies the gate matrix with 11 significant bits instead of 24. llama.cpp does
+    that on purpose for matrices of 32-bit floats, and only when several tokens are worked on at once. At b13642:
+      CUDA, from 4 tokens: TF32 (ggml-cuda/mma.cuh#L1242, mmvf.cu#L1071; cuBLAS in its TF32 mode, llama.cpp pull request 26112).
+      Vulkan, above 4 tokens: 16-bit floats, for the scores as well (exact at 4 and short at 8, measured on an RTX 5050).
+    The rest of the arithmetic of this instrument comes out right in 11 bits; the gate's entries need up to 15."""
+    H = hadamard(CLASSES).astype(np.float64)
+    scores = np.zeros((meta["experts"], CLASSES))
+    scores[:, :11] = meta["scores"]
+    scores[:, 11:] = scores[:, 10:11]                        # the unused classes are "any other token" too
+    half = lambda x: np.float16(np.float32(x)).astype(np.float64)
+    gate = half(scores @ (H / (CLASSES * CLASS_AMP))) @ (CLASS_AMP * H)
+    return {"gate matrix in 11 bits": gate[:, :11].tolist(), "gate matrix and scores in 11 bits": half(gate)[:, :11].tolist()}
+
+
 def weights(meta: dict, last: int | None, k: int | None = None) -> list[dict[int, float]]:
     """The experts chosen after face number `last` (None: any other token) and their weights. More than one answer only
     where equal scores straddle the cut between chosen and not chosen: the definition does not say which one wins."""

@@ -43,16 +43,25 @@ class Profile:
     chat_neutral: tuple = ()           # sampler settings the chat endpoint takes beyond OpenAI's, with the value that switches each off
     strict_space: bool = True          # line breaks around a reasoning block or a tool call are the template's, not the reply's
     top_logprobs: int = 12
+    # The order in which the engine says it lists the alternatives of a token; OpenAI's API reference names none. "descending" is by
+    # probability: llama.cpp sorts them, tools/server/server-common.cpp#L1904 at b13642. "drawn first" is the token that was drawn and then the
+    # most likely ones by probability: vLLM, vllm/logprobs.py#L577 and vllm/entrypoints/generate/base/serving.py#L363 at v0.35.0.
+    alternatives: str = "descending"
+    when_silent: str = ""              # what is known about this engine never answering at all
+    completions: bool = False          # /v1/completions takes a prompt as token ids and returns the reply's ids
     raw_replies: bool = False          # hands back text that breaks the family's reply format as it is (no parser, or one that must be asked for)
     reasoning_twice: bool = True       # takes earlier reasoning as `reasoning_content` and `reasoning` in one message; else only the first is sent
     tagless_is_reasoning: bool = False # with thinking on, a reply without <think> counts as reasoning (vLLM and SGLang with their qwen3 parsers)
 
 
+VLLM_SILENT = ("vLLM up to 0.36.0 never answers on a graphics card when heads x head size is below 32, as in the dice and the walk "
+               "(https://github.com/vllm-project/vllm/issues/76009); serve a copy made with tools/widen_head.py")
+
 PROFILES = {p.name: p for p in (
     Profile("llama.cpp", native=True, chat_neutral=(("top_k", 0), ("min_p", 0.0))),
     Profile("llama-cpp-python", raw_replies=True, chat_neutral=(("top_k", 0), ("min_p", 0.0), ("repeat_penalty", 1.0))),
     Profile("ollama"),
-    Profile("vllm", temperature_first=True, raw_replies=True, tagless_is_reasoning=True, strict_space=False,
+    Profile("vllm", completions=True, alternatives="drawn first", when_silent=VLLM_SILENT, temperature_first=True, raw_replies=True, tagless_is_reasoning=True, strict_space=False,
             chat_neutral=(("top_k", -1), ("min_p", 0.0), ("repetition_penalty", 1.0))),
     Profile("sglang", temperature_first=True, raw_replies=True, tagless_is_reasoning=True, strict_space=False,
             chat_neutral=(("top_k", -1), ("min_p", 0.0), ("repetition_penalty", 1.0))),
@@ -95,12 +104,18 @@ def usable_cores() -> int:
 class Run:
     def __init__(self, fam, manifest: dict, models_dir: str, binary: str | None, work_dir: str, *, draws: int = 10000,
                  server_args: tuple = (), jinja: bool = True, quiet: bool = False, profile: str = "llama.cpp",
-                 url: str | None = None, model: str | None = None, width: int = 1, weights: str = "f32"):
+                 url: str | None = None, model: str | None = None, width: int = 1, weights: str = "f32",
+                 gpu_layers: int | None = None):
         self.fam, self.manifest, self.models_dir, self.binary, self.work_dir = fam, manifest, models_dir, binary, work_dir
         self.draws, self.server_args, self.jinja, self.quiet = draws, tuple(server_args), jinja, quiet
         self.profile, self.url, self.model, self.width = PROFILES[profile], url, model, width   # width: equal servers for drawing
         self.cores = Cores(usable_cores())
         self.weights = weights             # the precision the engine holds the weights in; it rounds the dice's logits
+        # an engine at `url` was started by someone else; the receipt must not claim layers for it
+        self.gpu_layers = 0 if url else int(os.environ.get("TESTNZORT_GPU_LAYERS", "0")) if gpu_layers is None else gpu_layers
+        self.offload: dict = {}            # per server started: the device and the layers on it, from the server's log
+        self.answered = False              # the engine at `url` has answered a request
+        self.silent = ""                   # it never did, and this is what the first request to it ended with
         self.results: list[dict] = []
         self.started = time.time()
         self._lock = threading.Lock()
@@ -111,10 +126,19 @@ class Run:
     def server(self, kind: str, *, args: tuple = (), tag: str = "", **kw):
         """An engine serving one instrument. A check must not start a second one while it holds the first."""
         if self.url:
+            if self.silent:                # one engine for all groups: waiting for it again in each of them teaches nothing
+                raise EngineGone(f"not tried again: {self.silent}")
             e = Endpoint(self.url)
+            e.when_silent = self.profile.when_silent
             e.model_name = self.model or e.get("/v1/models")["data"][0]["id"]
-            with e:
+            try:
                 yield e
+            except EngineGone as gone:
+                if not (e.answered or self.answered):
+                    self.silent = str(gone)
+                raise
+            finally:
+                self.answered = self.answered or e.answered
             return
         entry = self.manifest["instruments"][kind]
         # the one-layer models gain nothing from more threads
@@ -122,7 +146,12 @@ class Run:
         path = os.path.join(self.models_dir, entry["gguf"])
         self.verify(path, entry["gguf_sha256"])
         with self.cores.held(kw["threads"]), LlamaServer(self.binary, path, args=self.server_args + tuple(args), jinja=self.jinja,
-                                                         log_path=os.path.join(self.work_dir, f"server-{kind}{tag}.log"), **kw) as srv:
+                                                         log_path=os.path.join(self.work_dir, f"server-{kind}{tag}.log"),
+                                                         gpu_layers=self.gpu_layers, **kw) as srv:
+            if srv.offload:
+                with self._lock:           # one entry for every server, also when a check starts the same one again
+                    name = kind + tag
+                    self.offload[name if name not in self.offload else f"{name} #{sum(k.split(' #')[0] == name for k in self.offload) + 1}"] = srv.offload
             yield srv
 
     _verified: dict = {}
@@ -156,7 +185,7 @@ class Run:
         try:
             fn()
         except EngineGone as e:            # the process is dead or hanging: say so once and end the group
-            self.record(cid, title, ERROR, note=str(e)[:300])
+            self.record(cid, title, ERROR, note=str(e)[:500])
             raise
         except HttpError as e:
             self.record(cid, title, ERROR, note=f"HTTP {e.status}: {e.body[:200]}")
@@ -224,9 +253,10 @@ def _close_log(a: float, b: float, tol: float = LOGPROB_TOL) -> bool:
     return a > 0 and b > 0 and abs(math.log(a) - math.log(b)) <= tol
 
 
-def record_faults(items: list[dict], ids: list[int] | None, law_at, asked: int, face_ids: list[int], fam, floor_tol: float = LOGPROB_TOL) -> list[str]:
+def record_faults(items: list[dict], ids: list[int] | None, law_at, asked: int, face_ids: list[int], fam, floor_tol: float = LOGPROB_TOL,
+                  order: str = "descending") -> list[str]:
     """Compare every probability record of a reply with the design. `law_at(position)` is the distribution there; `floor_tol`
-    is the tolerance for tokens that are not faces."""
+    is the tolerance for tokens that are not faces; `order` is the engine's own rule for the list, Profile.alternatives."""
     bad = []
     for pos, item in enumerate(items):
         law = law_at(pos)
@@ -238,9 +268,12 @@ def record_faults(items: list[dict], ids: list[int] | None, law_at, asked: int, 
             top = [(text, tid, p) if isinstance(text, str) else (fam.decode([text]), text, p) for text, tid, p in top]
         if len(top) != asked:
             bad.append(where + f"{len(top)} alternatives, {asked} were asked for")
-        probs = [p for _, _, p in top]
+        drawn_first = order == "drawn first"
+        if drawn_first and top and top[0][0] != item.get("token"):
+            bad.append(where + f"the alternatives start with {top[0][0]!r}, not with the drawn token")
+        probs = [p for _, _, p in top[drawn_first:]]
         if any(not a >= b for a, b in zip(probs, probs[1:])):
-            bad.append(where + "the alternatives are not in descending order")
+            bad.append(where + "the alternatives are not in descending order" + (" after the drawn token" if drawn_first else ""))
         seen = {}
         for text, tid, p in top:
             want = by_text.get(text, law.floor_each)
@@ -284,6 +317,22 @@ class Faces:
 
 
 GO = [{"role": "user", "content": "go"}]
+
+
+def short_list_faults(items: list[dict], k: int, F: Faces) -> list[str]:
+    """Is each record's list the design's most likely tokens, at least one and at most `k` of them, in any order?"""
+    ranked, bad = [F.text[i] for i in sorted(range(len(F.text)), key=lambda i: -F.base.faces[i])], []
+    for pos, item in enumerate(items):
+        names = [t for t, _, _ in _top(item)]
+        where = f"record {pos}: "
+        if any(not isinstance(t, str) for t in names):
+            bad.append(where + "the alternatives name their tokens by number, not as text")
+            names = [t if isinstance(t, str) else F.text[F.index[t]] if t in F.index else str(t) for t in names]
+        if not 1 <= len(names) <= k:
+            bad.append(where + f"{len(names)} alternatives, {k} were asked for")
+        elif sorted(names) != sorted(ranked[:len(names)]):
+            bad.append(where + f"the alternatives are {', '.join(names)}, the most likely tokens are {', '.join(ranked[:k])}")
+    return bad
 
 
 def _law_verdict(counts, other, law: L.Dist, asked: int) -> tuple[dict, list[str]]:
@@ -390,7 +439,7 @@ def dice_checks(run: Run):
             v = message_view(r["choices"][0])
             items = v["records"]
             bad = [] if len(items) == 16 else [f"{len(items)} records for 16 tokens"]
-            bad += record_faults(items, None, lambda pos: base, k, F.ids, fam)
+            bad += record_faults(items, None, lambda pos: base, k, F.ids, fam, order=run.profile.alternatives)
             if "".join(i.get("token") or "" for i in items) != v["reasoning_content"] + v["content"]:
                 bad.append("the records' tokens, joined, are not the reply")
             run.judge("dice.reported.chat", "16 probability records equal the design (chat completions)", bad,
@@ -399,11 +448,27 @@ def dice_checks(run: Run):
             events = srv.chat_stream(body)
             s = assemble_stream(events)
             c = s["choices"].get(0) or {"records": []}
-            bad = list(s["faults"]) + record_faults(c["records"], None, lambda pos: base, k, F.ids, fam)
+            bad = list(s["faults"]) + record_faults(c["records"], None, lambda pos: base, k, F.ids, fam, order=run.profile.alternatives)
             if len(c["records"]) != 16:
                 bad.append(f"{len(c['records'])} records for 16 tokens")
             run.judge("dice.reported.stream", "16 probability records equal the design (streamed chat)", bad,
                       expected=dict(zip(text, base.faces)), observed=c["records"][:2], request=dict(body, stream=True))
+
+        def reported_short():
+            """Fewer alternatives than faces, so that a token that belongs on the list can be missing from it. The expected list is OpenAI's
+            definition of top_logprobs: "the maximum number of most likely tokens to return at each token position", where "the number of
+            returned tokens may be fewer than requested" (openai-python, types/chat/completion_create_params.py)."""
+            k = 2
+            body = {"messages": GO, "max_tokens": 16, "logprobs": True, "top_logprobs": k, "seed": 1, "temperature": 1.0}
+            items = message_view(srv.chat(body)["choices"][0])["records"]
+            bad = short_list_faults(items, k, F)
+            if len(items) != 16:
+                bad.append(f"{len(items)} records for 16 tokens")
+            likely = [F.text[i] for i in sorted(range(len(text)), key=lambda i: -base.faces[i])[:k]]
+            outside = sum(i.get("token") not in likely for i in items)
+            run.judge("dice.reported.short-list", f"with top_logprobs {k} the alternatives are the {k} most likely tokens", bad, expected=likely, observed=items[:2],
+                      note=f"{outside} of {len(items)} drawn tokens are not among them", request=body,
+                      idle="" if outside else "every drawn token was among the most likely, so a list that gives them up for it could not show")
 
         def stated(cid, title, params, law, prompt="x"):
             def check():
@@ -447,6 +512,7 @@ def dice_checks(run: Run):
             run.record("dice.reported.chat", "reported probabilities (chat)", INFO, note="not applicable: digits alone are not a valid reply in this family's format")
         else:
             run.attempt("dice.reported.chat", "reported probabilities (chat)", reported_chat)
+            run.attempt("dice.reported.short-list", "a short list of alternatives", reported_short)
         if not run.profile.native:
             return
         run.attempt("dice.reported.completion", "reported probabilities", reported_native)
@@ -652,6 +718,9 @@ def _transitions(walk: Walk, seqs: list[list], start: int | None) -> tuple[list[
 
 
 def walk_checks(run: Run):
+    if not run.profile.native:
+        from . import completions
+        return completions.walk_checks(run)
     F, walk = Faces(run), Walk(run)
     with run.server("walk", slots=4, ctx=4096) as srv:
 
@@ -1176,17 +1245,17 @@ INSTRUMENTS_OF = {"dice": ("dice",), "draw": ("dice",), "walk": ("walk",), "mirr
                   "window": ("window",), "adapter": ("dice", "walk", "actor"), "schema": ("dice", "actor"), "api": ("dice", "actor")}
 
 
-def _hardware() -> dict:
+def _hardware(gpu_layers: int) -> dict:
     cpu = ""
     with contextlib.suppress(OSError, StopIteration), open("/proc/cpuinfo") as f:
         cpu = next(ln.split(":", 1)[1].strip() for ln in f if ln.startswith("model name"))
     return {"system": platform.platform(), "cpu": cpu or platform.processor(), "threads": os.cpu_count(),
-            "gpu_layers": int(os.environ.get("TESTNZORT_GPU_LAYERS", "0"))}
+            "gpu_layers": gpu_layers}
 
 
 def run_all(run: Run, groups=tuple(GROUPS), jobs: int = 1) -> dict:
     """Run the groups, `jobs` at a time. Every group starts servers of its own, so they do not share any state."""
-    groups = [g for g in groups if run.profile.native or g not in NATIVE_ONLY]
+    groups = [g for g in groups if run.profile.native or g not in NATIVE_ONLY or (g == "walk" and run.profile.completions)]
 
     took = {}
 
@@ -1196,7 +1265,7 @@ def run_all(run: Run, groups=tuple(GROUPS), jobs: int = 1) -> dict:
             GROUPS[g](run)
         except EngineGone as e:
             if not any(r["verdict"] == ERROR and r["id"].split(".")[0] == g for r in run.results):      # gone before the first check
-                run.record(g + ".start", "the engine answers", ERROR, note=str(e)[:300])
+                run.record(g + ".start", "the engine answers", ERROR, note=str(e)[:500])
         except Exception as e:  # noqa: BLE001  e.g. the server would not start on this instrument
             run.record(g + ".start", "the server starts on this instrument", ERROR, note=f"{type(e).__name__}: {e}"[:300])
         took[g] = round(time.time() - t0, 1)
@@ -1209,7 +1278,9 @@ def run_all(run: Run, groups=tuple(GROUPS), jobs: int = 1) -> dict:
     engine = {"name": run.profile.name, "arguments": list(run.server_args), "weights": run.weights}
     if run.binary:
         engine |= {"binary": os.path.basename(run.binary), "version": binary_version(run.binary)}
-    return {"engine": engine, "hardware": _hardware(),
+        if run.offload:
+            engine["offload"] = run.offload
+    return {"engine": engine, "hardware": _hardware(run.gpu_layers),
             "instruments": {k: {"gguf_sha256": v["gguf_sha256"], "weights_sha256": v["weights_sha256"], "kind": v["kind"]}
                             for k, v in run.manifest["instruments"].items() if k in used},
             "family": run.manifest["family"], "testnzort": run.manifest["testnzort"], "groups": groups, "draws_per_law": run.draws,

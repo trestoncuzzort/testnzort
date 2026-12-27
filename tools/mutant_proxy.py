@@ -377,6 +377,14 @@ def _faults() -> list[Fault]:
         first_top(p, b, r).reverse()
     add("alternatives-unsorted", "probabilities", "the alternatives are listed from least to most likely", dice, response=unsorted)
 
+    def displaced(p, b, r):
+        if p == CHAT and b.get("top_logprobs", 0) > 1:
+            for rec in (r["choices"][0].get("logprobs") or {}).get("content") or []:
+                top = rec["top_logprobs"]
+                if all(t["token"] != rec["token"] for t in top):
+                    top[:] = [{k: rec[k] for k in ("token", "logprob", "bytes") if k in rec}] + top[:-1]
+    add("alternative-displaced", "probabilities", "a drawn token that is not among the most likely takes the place of one that is (vLLM issue 72314)", dice, response=displaced)
+
     def records(change):
         def hook(p, b, r):
             recs = r.get("completion_probabilities") or [] if p == COMPLETION else \
