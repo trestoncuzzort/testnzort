@@ -1,12 +1,14 @@
 """A fault-injecting proxy: sits between the suite and llama-server and changes one thing in what passes through.
 
-Each Fault describes one mistake an engine could make. It has up to three hooks:
+Each Fault describes one mistake an engine could make. It has up to four hooks:
 
   request(path, body)              change the request before the server sees it
   response(path, body, reply)      change a non-streamed reply
   events(path, body, events)       change the list of decoded server-sent events of a streamed reply
+  arguments(args)                  change the command line of a server that is started for the check: the engine itself
+                                   then computes something else, such as a window of another size
 
-A hook edits its last argument in place, or returns a new one. The proxy counts the messages a fault really changed, so
+A hook edits its last argument in place, or returns a new one. `on` names the instruments a fault is planted on. The proxy counts the messages a fault really changed, so
 a fault that never met anything to change is told apart from one the checks looked at and accepted.
 
 tools/run_mutants.py runs the suite through this proxy once per fault.
@@ -29,7 +31,7 @@ CHAT, COMPLETION = "/v1/chat/completions", "/completion"
 @dataclass
 class Fault:
     name: str
-    area: str                       # sampling, probabilities, text, bookkeeping, stream or prompt
+    area: str                       # sampling, probabilities, text, bookkeeping, stream, prompt, experts, window, state or adapter
     what: str
     groups: tuple = ("actor",)      # the groups that should notice; the others are run as well when these do not
     request: Callable | None = None
@@ -37,13 +39,18 @@ class Fault:
     events: Callable | None = None
     draws: int = 2000
     no_done: bool = False           # leave out the closing "data: [DONE]" of a stream
+    arguments: Callable | None = None
+    on: tuple = ()                  # only on these instruments; empty: on all
+
+    def planted_on(self, kind: str) -> bool:
+        return not self.on or kind in self.on
 
 
 class Proxy:
-    """Forwards to `target`; `fault` can be replaced between runs."""
+    """Forwards to `target`, which serves the instrument `kind`; `fault` can be replaced between runs."""
 
-    def __init__(self, target: str):
-        self.target, self.fault = target, None
+    def __init__(self, target: str, kind: str = ""):
+        self.target, self.kind, self.fault = target, kind, None
         self.seen = self.changed = 0
         self.broken = None              # a hook that raised: the fault was not planted, and says nothing
         self.lock = threading.Lock()
@@ -78,7 +85,7 @@ class Proxy:
         self.httpd.server_close()
 
     def set(self, fault: Fault | None):
-        self.fault, self.seen, self.changed, self.broken = fault, 0, 0, None
+        self.fault, self.seen, self.changed, self.broken = fault if fault and fault.planted_on(self.kind) else None, 0, 0, None
 
     def _apply(self, hook, value, *args):
         """(new value, did it change). Compared as JSON text, so a changed key order counts."""
@@ -93,7 +100,7 @@ class Proxy:
         value = value if out is None else out
         return value, json.dumps(value) != before
 
-    def handle(self, path: str, body: dict):
+    def handle(self, path: str, body: dict | list):
         f = self.fault
         sent, c1 = self._apply(f and f.request, copy.deepcopy(body), path)
         c2 = False
@@ -103,7 +110,7 @@ class Proxy:
                 data, status, ctype = r.read(), r.status, r.headers.get("Content-Type", "application/json")
         except urllib.error.HTTPError as e:
             data, status, ctype = e.read(), e.code, "application/json"
-        if f and status == 200 and body.get("stream"):
+        if f and status == 200 and isinstance(body, dict) and body.get("stream"):
             events, done = [], False
             for line in data.decode("utf-8").splitlines():
                 if line.startswith("data:"):
@@ -116,7 +123,12 @@ class Proxy:
                 done, c2 = False, True
             data = "".join("data: " + json.dumps(e, ensure_ascii=False) + "\n\n" for e in events).encode() + (b"data: [DONE]\n\n" if done else b"")
         elif f and status == 200 and f.response:
-            reply, c2 = self._apply(f.response, json.loads(data), path, body)
+            reply = json.loads(data)
+            if isinstance(reply, list):                     # several completions of one prompt
+                done = [self._apply(f.response, x, path, body) for x in reply]
+                reply, c2 = [x for x, _ in done], any(c for _, c in done)
+            else:
+                reply, c2 = self._apply(f.response, reply, path, body)
             data = json.dumps(reply, ensure_ascii=False).encode()
         with self.lock:
             self.seen += 1
@@ -640,7 +652,151 @@ def _faults() -> list[Fault]:
                         t["logprob"] -= 1.0
     add("later-logprobs-wrong", "probabilities", "alternatives are right for the first generated token and off by 1.0 for every later one", ("dice", "mirror"),
         response=later_records)
+    _on_the_later_instruments(add)
     return out
+
+
+def _on_the_later_instruments(add):
+    """Faults for the groups on experts, hybrid state, sliding windows, kept state and adapters. Those on `arguments` reach
+    into the engine; the others make requests and replies look as they would if the engine had the fault."""
+    lock, memory = threading.Lock(), {}
+
+    def ids(b, least=2):
+        return isinstance(b, dict) and isinstance(b.get("prompt"), list) and len(b["prompt"]) >= least and isinstance(b["prompt"][0], int)
+
+    def other(t):
+        return 1000 if t != 1000 else 1001
+
+    # experts
+    def experts(k):
+        return lambda args: args if "--override-kv" in args else (*args, "--override-kv", f"llama.expert_used_count=int:{k}")
+    moe = {"groups": ("moe", "moedraw"), "on": ("moe",)}
+    add("experts-one", "experts", "the engine runs one expert per token instead of two", arguments=experts(1), **moe)
+    add("experts-three", "experts", "the engine runs three experts per token instead of two", arguments=experts(3), **moe)
+
+    def gate_late(p, b):
+        if p == COMPLETION and ids(b):
+            b["prompt"][-1] = b["prompt"][-2]
+    add("experts-of-token-before", "experts", "the experts after a prompt are those of the token before the last one", request=gate_late, **moe)
+
+    def long_batch(p, b, r):
+        if p == COMPLETION and ids(b, 513):
+            for t in first_top(p, b, r)[2:3]:
+                t["logprob"] += 1e-3
+    add("experts-long-prompt", "experts", "after a prompt of more than one batch, one log-probability is off by 1e-3", response=long_batch, **moe)
+
+    def records_late(p, b, r):
+        recs = r.get("completion_probabilities") or [] if p == COMPLETION else []
+        tops = [x["top_logprobs"] for x in recs]
+        for x, top in zip(recs[1:], tops):
+            x["top_logprobs"] = top
+    add("experts-records-late", "experts", "from the second token on, the alternatives listed are those of the token before", response=records_late, **moe)
+
+    def drawn_late(p, b, r):
+        if p == COMPLETION and drawn(b):
+            t = r["tokens"]
+            for i in range(0, len(t) - 1, 10):
+                t[i], t[i + 1] = t[i + 1], t[i]
+    add("experts-drawn-late", "experts", "one pair of drawn tokens in five arrives in the wrong order; what is stated is right", response=drawn_late,
+        groups=("moedraw",), on=("moe",))
+
+    # windows
+    def window(size):
+        return lambda args: (*args, "--override-kv", f"olmo2.attention.sliding_window=int:{size}")
+    win = {"groups": ("window",), "on": ("window",)}
+    add("window-31", "window", "the window is one position too small", arguments=window(31), **win)
+    add("window-33", "window", "the window is one position too large", arguments=window(33), **win)
+    add("window-off", "window", "the windowed layers see everything", arguments=window(100000), **win)
+
+    # state kept between tokens and between requests
+    def one_stale(p, b):
+        if p == COMPLETION and ids(b, 46) and b.get("cache_prompt"):
+            b["prompt"][-30] = other(b["prompt"][-30])
+    add("window-cache-stale", "window", "with the prompt cache on, one position that a windowed layer still sees is stale", request=one_stale, **win)
+    hybrid = {"groups": ("hybrid",), "on": ("hybrid",)}
+    add("hybrid-cache-stale", "state", "with the prompt cache on, a convolution works on from one stale token", request=one_stale, **hybrid)
+
+    def left_over(p, b):
+        if p == COMPLETION and ids(b, 1) and not b.get("cache_prompt"):
+            with lock:
+                before, memory["prompt"] = memory.get("prompt"), b["prompt"][-2:]
+            if before and len(b["prompt"]) < 200:
+                b["prompt"] = before + b["prompt"]
+
+    def left_over_counts(p, b, r):
+        if p == COMPLETION and ids(b, 1) and "tokens_evaluated" in r:
+            r["tokens_evaluated"] = len(b["prompt"])
+    add("hybrid-state-left-over", "state", "a short prompt starts from the convolution state of the prompt before it", request=left_over, response=left_over_counts, **hybrid)
+
+    def restored(p, b):
+        if p.startswith("/slots/") and "restore" in p:
+            with lock:
+                memory["restored"] = True
+        elif p == COMPLETION and ids(b, 100):
+            with lock:
+                now, memory["restored"] = memory.get("restored"), False
+            if now:
+                b["prompt"][60] = other(b["prompt"][60])
+    add("restore-stale", "state", "a restored slot holds one wrong token", request=restored, groups=("state", "hybrid", "window"), on=("actor", "hybrid", "window"))
+
+    def after_shift(p, b, r):
+        if p == COMPLETION and r.get("truncated") and len(r.get("tokens") or []) > 700:
+            r["tokens"][600] = other(r["tokens"][600])
+    add("shift-one-wrong", "state", "one token after a context shift is wrong", response=after_shift, groups=("hybrid", "window"), on=("hybrid", "window"))
+
+    def refused(p, b, r):
+        t = r.get("timings") or {} if p == COMPLETION else {}
+        if t.get("draft_n", 0) > t.get("draft_n_accepted", 0) and len(r.get("tokens") or []) > 150:
+            r["tokens"][150] = r["tokens"][149]
+    add("draft-refused-kept", "state", "one refused draft token stays in the reply", response=refused, groups=("state", "hybrid"), on=("walk", "hybrid"))
+
+    # adapters
+    ada = {"groups": ("adapter",)}
+
+    def lora(change, when=lambda b: True, path=COMPLETION):
+        def hook(p, b):
+            if p == path and isinstance(b, dict) and b.get("lora") and when(b):
+                b["lora"] = change(b["lora"])
+        return hook
+
+    def without(when=lambda b: True, path=COMPLETION):
+        def hook(p, b):
+            if p == path and isinstance(b, dict) and when(b):
+                b.pop("lora", None)
+        return hook
+
+    def everywhere(change):
+        def hook(p, b):
+            if p == "/lora-adapters":
+                return change(b)
+            if isinstance(b, dict) and b.get("lora"):
+                b["lora"] = change(b["lora"])
+        return hook
+    add("lora-request-ignored", "adapter", "the lora field of a completion is ignored", request=without(), **ada)
+    add("lora-chat-ignored", "adapter", "the lora field of a chat request is ignored", request=without(path=CHAT), **ada)
+    add("lora-drawn-without", "adapter", "tokens are drawn without the request's adapters; what is stated is right", request=without(drawn), **ada)
+    add("lora-scale-1.02", "adapter", "every scale is applied 2% too high", request=everywhere(lambda v: [{**a, "scale": a["scale"] * 1.02} for a in v]), **ada)
+    add("lora-ids-swapped", "adapter", "adapters 0 and 1 take each other's scale", on=("dice", "walk"),
+        request=everywhere(lambda v: [{**a, "id": 1 - a["id"]} for a in v] if len(v) == 2 else v), **ada)
+    add("lora-unlisted-on", "adapter", "an adapter that a request does not list is applied at 0.1", on=("dice",),
+        request=lora(lambda v: v + [{"id": 1 - v[0]["id"], "scale": 0.1}] if len(v) == 1 else v), **ada)
+    add("lora-post-first-only", "adapter", "POST /lora-adapters applies the first entry only", request=lambda p, b: b[:1] if p == "/lora-adapters" else None, **ada)
+
+    def scale_before(p, b):
+        if p == COMPLETION and isinstance(b, dict) and b.get("lora") and b.get("cache_prompt"):
+            with lock:
+                before, memory["lora"] = memory.get("lora"), copy.deepcopy(b["lora"])
+            b["lora"] = before or b["lora"]
+    add("lora-cache-stale", "adapter", "with the prompt cache on, a request runs at the scale of the request before it", request=scale_before, **ada)
+    add("lora-scaled-as-1", "adapter", "--lora-scaled applies the adapter at scale 1", on=("dice",),
+        arguments=lambda args: tuple(a.rsplit(":", 1)[0] + ":1.0" if i and args[i - 1] == "--lora-scaled" else a for i, a in enumerate(args)), **ada)
+    add("control-sign", "adapter", "a control vector at scale -1 is applied at scale 1", on=("actor",),
+        arguments=lambda args: tuple(a.rsplit(":", 1)[0] + ":1" if i and args[i - 1] == "--control-vector-scaled" else a for i, a in enumerate(args)), **ada)
+
+    def no_range(args):
+        i = args.index("--control-vector-layer-range") if "--control-vector-layer-range" in args else None
+        return args if i is None else args[:i] + args[i + 3:]
+    add("control-range-ignored", "adapter", "--control-vector-layer-range is ignored", on=("actor",), arguments=no_range, **ada)
 
 
 FAULTS = _faults()

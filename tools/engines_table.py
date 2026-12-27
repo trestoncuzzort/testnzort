@@ -18,7 +18,7 @@ import re
 import sys
 
 HERE = os.path.dirname(os.path.abspath(__file__))
-GROUPS = ("dice", "draw", "mirror", "actor")
+GROUPS = ("dice", "draw", "mirror", "actor", "window")
 REPLY = r"content |reasoning |tool calls |finish_reason "
 HEADS = REPLY + (r"|no usage|streamed |usage |the reply has|prompt_tokens|completion_tokens|total_tokens|choice |the choices|a choice |a chunk|a tool call|"
                  r"two tool calls|tool call type|the text came|record \d+: |\d+ records|the records|the stream|no delta|no finish_reason|text or tool calls|the frequencies|too many")

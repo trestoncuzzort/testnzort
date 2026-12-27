@@ -14,7 +14,7 @@ def receipt(*results, gpu_layers=0):
     rows = [{"id": i, "title": "a title", "verdict": v, "expected": 1, "observed": o, "note": n, "request": None} for i, v, o, n in results]
     s = {k: sum(r["verdict"] == k for r in rows) for k in ("pass", "fail", "info", "error")}
     return {"engine": {"name": "llama.cpp"}, "hardware": {"gpu_layers": gpu_layers}, "seconds": 60, "summary": s, "results": rows,
-            "groups": ["mirror"]}
+            "groups": ["mirror"], "draws_per_law": 2000}
 
 
 def summary(r, **kw):
@@ -68,8 +68,27 @@ def test_quick_leaves_out_only_the_deep_model(tmp_path):
         run = T.PlainRun(None, {}, "", None, str(tmp_path), deep=deep)
         for cid in ("mirror.raw", "state.context-shift", "mirror.text"):
             run.attempt(cid, "t", lambda c=cid, d=deep: ran.append((d, c)))
+        assert [r["note"] for r in run.results] == ([] if deep else [T.LEFT_OUT] * 2)
     assert [c for d, c in ran if d] == ["mirror.raw", "state.context-shift", "mirror.text"]
     assert [c for d, c in ran if not d] == ["mirror.text"]
+
+
+def test_the_summary_says_what_was_covered():
+    """The line follows the receipt, so it cannot claim more than what ran."""
+    every = list(T.INSTRUMENTS_OF)
+    r = {**receipt(("dice.x", "pass", 1, "")), "groups": every, "draws_per_law": 10000}
+    assert T.coverage(r) == [f"  covered: {len(every)} of {len(every)} groups of checks; where tokens are drawn, 10,000 for each sampling law"]
+    text = "\n".join(T.coverage({**r, "draws_per_law": 2000}))
+    assert "2,000 for each" in text and "came 5 percentage points" in text and "10,000 tokens: 2 points" in text and "left out" not in text
+    draws, without, deep = T.MODES["quick"]
+    left = receipt(("dice.x", "pass", 1, ""), ("mirror.raw", "info", None, T.LEFT_OUT))
+    text = "\n".join(T.coverage({**left, "groups": [g for g in every if g not in without], "draws_per_law": draws}))
+    assert all(T.GROUP_NAMES[g] in text for g in without) and "the 255-layer model" in text
+
+
+def test_the_modes_name_real_groups():
+    assert T.MODES["default"][1] == T.MODES["full"][1] == () and set(T.MODES) == set(T.MINUTES)
+    assert set(T.DRAWN) < set(T.INSTRUMENTS_OF) and set(T.DRAWN) == set(T.GROUP_NAMES)
 
 
 def test_a_path_that_is_no_program_is_said_plainly(tmp_path):

@@ -36,10 +36,11 @@ SHARES = {0: 11, 1: 22, 2: 15, 3: 47, 5: 38, 9: 867}       # rotary pair -> its 
 # ---- where a head looks ------------------------------------------------------------------------------------------
 
 def profile(distances) -> np.ndarray:
-    """Score, as a fraction of SCORE, of a position this many steps from a head's aim, on either side of it."""
-    theta = ROPE_BASE ** (-np.array(list(SHARES), dtype=np.float64) / PAIRS)
-    share = np.array(list(SHARES.values()), dtype=np.float64) / 1000
-    return np.cos(np.asarray(distances, dtype=np.float64)[:, None] * theta) @ share
+    """Score, as a fraction of SCORE, of a position this many steps from a head's aim, on either side of it. In plain floats
+    with exact sums: numpy's own cosines and matrix products differ in the last bit from one processor to the next, and
+    the margin made from these numbers is written into the model file."""
+    waves = [(share / 1000, ROPE_BASE ** (-pair / PAIRS)) for pair, share in SHARES.items()]
+    return np.array([math.fsum(share * math.cos(d * theta) for share, theta in waves) for d in np.asarray(distances).tolist()])
 
 
 def pointer_margin(aim: int, context: int = CONTEXT) -> float:
@@ -204,7 +205,7 @@ def write_gguf(inst: Instrument, fam, path: str, name: str, extra_meta: dict | N
     but for add_space_prefix, which the converter writes for Llama only."""
     import gguf
 
-    from .ggufio import _has_nfc, _pair_template, vocab_fields
+    from .ggufio import add_tokenizer
 
     cfg = inst.config
     w = gguf.GGUFWriter(path, "olmo2")                     # llama.cpp's name for OLMo 2 and 3
@@ -224,27 +225,7 @@ def write_gguf(inst: Instrument, fam, path: str, name: str, extra_meta: dict | N
     w.add_sliding_window_pattern([k == SLIDING for k in cfg["layer_types"]])
     w.add_quantization_version(2)
 
-    tokens, types, merges = vocab_fields(fam)
-    w.add_tokenizer_model("gpt2")
-    w.add_tokenizer_pre(fam.gguf_pre)
-    w.add_token_list(tokens)
-    w.add_token_types(types)
-    w.add_token_merges(merges)
-    w.add_eos_token_id(cfg["eos_token_id"])
-    w.add_pad_token_id(cfg["pad_token_id"])
-    w.add_bos_token_id(cfg["bos_token_id"])
-    for field_name, token_id in fam.special_ids().items():
-        w.add_uint32(f"tokenizer.ggml.{field_name}_token_id", token_id)
-    w.add_add_bos_token(bool(fam.config.get("add_bos_token", False)))
-    w.add_add_eos_token(bool(fam.config.get("add_eos_token", False)))
-    if _pair_template(fam.raw.get("post_processor")):
-        w.add_bool("tokenizer.ggml.add_sep_token", False)
-    if fam.chat_template:
-        w.add_chat_template(fam.chat_template)
-    if _has_nfc(fam.raw.get("normalizer")):
-        w.add_bool("tokenizer.ggml.normalizer.nfc", True)
-    if "clean_up_tokenization_spaces" in fam.config:
-        w.add_bool("tokenizer.ggml.clean_spaces", bool(fam.config["clean_up_tokenization_spaces"]))
+    add_tokenizer(w, fam, cfg, space_prefix=False)
 
     w.add_string("testnzort.kind", inst.kind)
     w.add_string("testnzort.weights_sha256", inst.digest())

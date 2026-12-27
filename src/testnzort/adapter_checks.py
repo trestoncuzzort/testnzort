@@ -76,8 +76,10 @@ def adapter_checks(run: S.Run, only: tuple = ()):
         with run.server("dice", slots=1, args=("--lora", path["tilt"]), tag="-lora") as srv:
             both(srv, "start", "one adapter given with --lora", law(tilt=1.0), listed=[1.0])
 
+    # llama.cpp takes FNAME:SCALE apart at every colon, so it refuses the drive letter of a Windows path (common/arg.cpp). The checks
+    # on --lora-scaled and --control-vector-scaled are about the scale: they give the bare name, from the file's folder.
     def scaled():
-        with run.server("dice", slots=1, args=("--lora-scaled", path["tilt"] + ":0.5"), tag="-lora-scaled") as srv:
+        with run.server("dice", slots=1, args=("--lora-scaled", os.path.basename(path["tilt"]) + ":0.5"), cwd=folder, tag="-lora-scaled") as srv:
             both(srv, "scaled", "--lora-scaled 0.5", law(tilt=0.5), listed=[0.5])
 
     def two():
@@ -212,10 +214,10 @@ def adapter_checks(run: S.Run, only: tuple = ()):
                   [(x, 1), (y, 1), (x, 0), (y, 0), (x, 1), (y, 1)], id_slot=0)
             run.attempt("adapter.attention.parallel", "key adapter, two at a time", together)
 
-    def control(cid, title, args, on=0, off=0):
+    def control(cid, title, args, on=0, off=0, **kw):
         def check():
             ctx = prompt(cid, 300)
-            with run.server("actor", slots=1, args=args, tag="-" + cid) as srv:
+            with run.server("actor", slots=1, args=args, tag="-" + cid, **kw) as srv:
                 body = srv.completion_body(ctx, n_predict=100, temperature=0.0, return_tokens=True)
                 got = srv.post("/completion", body)["tokens"]
             want = A.steered_expect(ctx, 100, period, cycle, on=on, off=off)
@@ -230,7 +232,7 @@ def adapter_checks(run: S.Run, only: tuple = ()):
             ("adapter.walk", "adapters on the walk", walk), ("adapter.attention", "an adapter on the actor", attention)]
     for cid, title, args, kw in (
             ("control-two", "two control vectors: bits 0 and 3 of every token are set", ("--control-vector", v0 + "," + v3), {"on": 9}),
-            ("control-scaled", "a control vector at scale -1: bit 3 is cleared", ("--control-vector-scaled", v3 + ":-1"), {"off": 8}),
+            ("control-scaled", "a control vector at scale -1: bit 3 is cleared", ("--control-vector-scaled", os.path.basename(v3) + ":-1"), {"off": 8, "cwd": folder}),
             ("control-range", "a control vector outside the layer range changes nothing", ("--control-vector", v3, "--control-vector-layer-range", "1", str(last - 1)), {})):
         todo.append(("adapter." + cid, title, control(cid, title, args, **kw)))
     if only:

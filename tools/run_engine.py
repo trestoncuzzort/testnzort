@@ -19,11 +19,14 @@ import sys
 import time
 import urllib.request
 
-PARTS = {"dice": "dice,draw", "actor": "mirror,actor"}      # instrument -> the groups that run on it
-ONLY = {"vllm": ("dice",)}                                   # what is asked of an engine, where that is not both
+# instrument -> the groups that run on it. Of `window` these are the two chat checks; the hybrid, the experts and the
+# adapters are checked with prompts of token ids or options of llama-server, which these engines do not take.
+PARTS = {"dice": "dice,draw", "actor": "mirror,actor", "window": "window"}
+# what is asked of an engine, where that is not everything: mistral.rs 0.9.5 has no OLMo architecture, which is the window's
+ONLY = {"vllm": ("dice",), "mistralrs": ("dice", "actor")}
 
 
-def port_of(engine: str, kind: str) -> int:           # a port for each part, so that both can run at the same time
+def port_of(engine: str, kind: str) -> int:           # a port for each part, so that they can run at the same time
     return {"ollama": 11500, "llama-cpp-python": 8101, "mistralrs": 8102, "vllm": 8103}[engine] + 20 * list(PARTS).index(kind)
 
 
@@ -148,7 +151,9 @@ def main():
     os.makedirs(a.out, exist_ok=True)
     with open(os.path.join(a.models, "manifest.json")) as f:
         manifest = json.load(f)
-    kinds = [a.part] if a.part else ONLY.get(a.engine, tuple(PARTS))
+    kinds = [k for k in ONLY.get(a.engine, tuple(PARTS)) if a.part in (None, k)]
+    if not kinds:
+        print(f"{a.engine}: the {a.part} is not asked of this engine")
     sys.exit(0 if all([run_part(a, manifest, k) for k in kinds]) else 1)
 
 

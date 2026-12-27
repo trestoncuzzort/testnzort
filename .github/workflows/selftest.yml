@@ -2,6 +2,10 @@ name: selftest
 # The line a user pastes, on each system it is meant for.
 on:
   workflow_dispatch:
+    inputs:
+      options:
+        description: "options for the self-test, e.g. --quick or --full"
+        default: ""
   push:
     paths: [selftest.sh, selftest.ps1, .github/workflows/selftest.yml]
 
@@ -17,6 +21,7 @@ jobs:
     runs-on: ${{ matrix.os }}
     timeout-minutes: 60
     env:
+      OPTIONS: ${{ inputs.options }}
       RAW: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
     steps:
       - uses: actions/checkout@v4          # only for TESTNZORT_FROM: the code of this commit, not of the pinned one
@@ -25,14 +30,16 @@ jobs:
         working-directory: ${{ runner.temp }}
         env:
           TESTNZORT_FROM: ${{ github.workspace }}
-        run: curl -fsSL "$RAW/selftest.sh" | sh
+        run: curl -fsSL "$RAW/selftest.sh" | sh -s -- $OPTIONS
       - name: The pasted line (Windows PowerShell 5.1, which Windows ships)
         if: runner.os == 'Windows'
         shell: powershell
         working-directory: ${{ runner.temp }}
         env:
           TESTNZORT_FROM: ${{ github.workspace }}
-        run: irm "$env:RAW/selftest.ps1" | iex
+        run: |
+          $options = @("$env:OPTIONS" -split ' ' | Where-Object { $_ })
+          if ($options) { & ([scriptblock]::Create((irm "$env:RAW/selftest.ps1"))) @options } else { irm "$env:RAW/selftest.ps1" | iex }
       - name: The pinned commit can be fetched and started (Linux, macOS)
         if: always() && runner.os != 'Windows'
         working-directory: ${{ runner.temp }}

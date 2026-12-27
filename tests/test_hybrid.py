@@ -119,3 +119,15 @@ def test_the_file_for_lfm2_5_is_reproducible(tmp_path):
         pytest.skip("tokenizer files not present")
     manifest = build_all(T.load_family(path, "lfm2.5"), str(tmp_path), which=("hybrid",))
     assert manifest["instruments"]["hybrid"]["gguf_sha256"] == "457dd9a0741d3c301cc383e50b7ab19613e2856169d027d18c77e12f3802c0cb"
+
+
+def test_the_scripted_replies_run_under_any_kind_of_run(tmp_path):
+    """The self-test and the fault runner have run classes of their own, whose methods call super()."""
+    from testnzort.hybridsuite import _AsActor
+    from testnzort.selftest import PlainRun
+    run = PlainRun(None, {"instruments": {"hybrid": {}, "actor": {}}}, "", None, str(tmp_path))
+    view = _AsActor(run)
+    view.attempt("actor.x", "t", lambda: view.judge("actor.x.said", "t", []))
+    view.attempt("actor.y", "t", lambda: 1 / 0)
+    view.attempt("actor.raw", "t", lambda: 1 / 0)
+    assert [(r["id"], r["verdict"]) for r in run.results] == [("hybrid.actor.x.said", "pass"), ("hybrid.actor.y", "error")]

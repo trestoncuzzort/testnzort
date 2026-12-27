@@ -3,14 +3,16 @@
     python tools/run_mutants.py --llama-server PATH --out mutants.json [--fault NAME ...] [--shard 1/8]
     python tools/run_mutants.py --merge mutants-*.json --out mutants.json
 
-The engines are started once and shared by all faults. A fault is caught when a check fails with it and the same check
-passes without it; the rest of the suite is then not run for that fault. The groups a fault names are run first, then
-the others, so a fault is called missed only when every group accepted it. The group `state` starts engines with
-arguments of their own and is not part of this test.
+The engines for the dice, the walk and the actor are started once and shared by all faults; a check that needs an engine
+with arguments of its own, or another instrument, gets one with a proxy in front. A fault is caught when a check fails
+with it and the same check passes without it; the rest of the suite is then not run for that fault. The groups a fault
+names are run first, then the others, so a fault is called missed only when every group accepted it. The two checks on
+the 255-layer mirror are not part of this test.
 """
 from __future__ import annotations
 
 import argparse
+import contextlib
 import json
 import os
 import sys
@@ -24,8 +26,8 @@ from testnzort.lab import Lab
 from testnzort.llamacpp import Endpoint
 from testnzort.suite import GROUPS, Run
 
-ALL = ("dice", "draw", "walk", "mirror", "actor")
-SKIP = ("mirror.raw",)                 # 255 layers; what it checks of a reply is checked on the faster model too
+ALL = tuple(GROUPS)
+SKIP = ("mirror.raw", "state.context-shift")       # 255 layers; what they check of a reply is checked on the faster models too
 
 
 class Caught(BaseException):
@@ -35,21 +37,47 @@ class Caught(BaseException):
 class MutantRun(Run):
     """The suite, talking to a proxy in front of engines that are already running."""
 
-    def __init__(self, lab, bases: dict, work: str, draws: int, excused=frozenset(), only: str | None = None):
-        super().__init__(lab.fam, lab.manifest, "", "", work, draws=draws, quiet=True)
-        self.bases, self.excused, self.only, self.current = bases, excused, only, None
+    def __init__(self, lab, shared: dict, fault, work: str, draws: int, excused=frozenset(), only: str | None = None):
+        super().__init__(lab.fam, lab.manifest, lab.models, lab.binary, work, draws=draws, quiet=True)
+        self.shared, self.fault, self.excused, self.only = shared, fault, excused, only
+        self.proxies = list(shared.values())
+        self.where = {"depth": 0, "check": None, "hit": None}      # shared with the copies of this run that a group makes
 
-    def server(self, kind, **kw):
-        return Endpoint(self.bases[kind])
+    @contextlib.contextmanager
+    def server(self, kind, *, args=(), tag="", **kw):
+        change = self.fault.arguments if self.fault and self.fault.planted_on(kind) else None
+        if kind in self.shared and not args and not change:
+            yield Endpoint(self.shared[kind].base)
+            return
+        wanted = tuple(args)
+        args = tuple(change(wanted)) if change else wanted
+        with super().server(kind, args=args, tag=tag, **kw) as srv:
+            proxy = Proxy(srv.base, kind)
+            proxy.set(self.fault)
+            proxy.changed += args != wanted
+            self.proxies.append(proxy)
+            try:
+                yield Endpoint(proxy.base)
+            finally:
+                proxy.close()
 
     def attempt(self, cid, title, fn):
-        if cid not in SKIP and self.only in (None, cid):
-            self.current = cid
-            super().attempt(cid, title, fn)
+        """A check that makes further attempts (one server, several checks) is run again as a whole, so it is the outermost
+        one that counts."""
+        if self.where["hit"] or cid in SKIP or not self.where["depth"] and self.only not in (None, cid):
+            return                                         # after a hit: a pool may start one more check before it stops
+        if not self.where["depth"]:
+            self.where["check"] = cid
+        self.where["depth"] += 1
+        try:
+            Run.attempt(self, cid, title, fn)              # not super(): a group may call this with a copy of the run
+        finally:
+            self.where["depth"] -= 1
 
     def record(self, cid, title, verdict, **kw):
         super().record(cid, title, verdict, **kw)
         if self.only is None and verdict in ("fail", "error") and cid not in self.excused:
+            self.where["hit"] = self.where["hit"] or (cid, self.where["check"])
             raise Caught(cid)
 
 
@@ -89,22 +117,22 @@ def main():
     excused: dict[str, str] = {}                      # checks that fail without any fault too
 
     def run_group(group, fault, draws, only=None):
-        """(the id of the first new failure or None, the check it belongs to, all results, messages seen, changed)"""
+        """((the id of the first new failure, the check it belongs to) or None, all results, messages seen, changed)"""
         for x in proxies.values():
             x.set(fault)
-        run, hit = MutantRun(lab, {k: x.base for k, x in proxies.items()}, lab.work, draws, frozenset(excused), only), None
+        run = MutantRun(lab, proxies, fault, lab.work, draws, frozenset(excused), only)
         try:
             GROUPS[group](run)
-        except Caught as e:
-            hit = str(e)
+        except Caught:
+            pass
         if fault:
-            broken.extend(x.broken for x in proxies.values() if x.broken)
-        return hit, run.current, {r["id"]: r for r in run.results}, sum(x.seen for x in proxies.values()), sum(x.changed for x in proxies.values())
+            broken.extend(x.broken for x in run.proxies if x.broken)
+        return run.where["hit"], {r["id"]: r for r in run.results}, sum(x.seen for x in run.proxies), sum(x.changed for x in run.proxies)
 
     try:
         for k, s in servers.items():
             s.__enter__()
-            proxies[k] = Proxy(s.base)
+            proxies[k] = Proxy(s.base, k)
         for f in todo:
             t0 = time.time()
             broken.clear()
@@ -113,10 +141,14 @@ def main():
             for group in list(f.groups) + [g for g in ALL if g not in f.groups]:
                 draws = f.draws if group in ("draw", "walk") else 2000
                 while True:
-                    hit, check, got, seen, changed = run_group(group, f, draws)
+                    found, got, seen, changed = run_group(group, f, draws)
+                    hit = found and found[0]
                     if hit is None:
                         break
-                    clean = run_group(group, None, draws, only=check)[2].get(hit, {"verdict": "absent"})
+                    control = run_group(group, None, draws, only=found[1])[1]
+                    if not control:
+                        raise RuntimeError(f"{f.name}: the control run of {found[1]} checked nothing, so {hit} proves nothing")
+                    clean = control.get(hit, {"verdict": "absent"})      # absent: an error took the place of the check's own results
                     if clean["verdict"] in ("pass", "absent"):
                         break
                     excused[hit] = clean["note"]              # it fails anyway: look past it

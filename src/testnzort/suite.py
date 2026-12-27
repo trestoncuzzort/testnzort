@@ -483,9 +483,11 @@ def draw_checks(run: Run):
     text, base = F.text, F.base
     asked = _asked(run)
     pool = Pool(run)
-    if run.fam.strict_replies and not run.profile.native and not run.profile.raw_replies:
+    chat = not run.fam.strict_replies or run.profile.raw_replies
+    if not chat:
         run.record("draw.chat", "drawn tokens (chat)", INFO, note="not applicable: digits alone are not a valid reply in this family's format")
-        return
+        if not run.profile.native:
+            return
 
     def drawn(k, cid, title, params, law, extra=None):
         def check(srv):
@@ -539,12 +541,13 @@ def draw_checks(run: Run):
         bad = (["the same seed gave another sample"] if a != b else []) + (["another seed gave the same sample"] if a == c else [])
         run.judge("draw.chat.seed", "chat: the same seed repeats a sample and another seed changes it", bad, expected="same, different",
                   observed=[a[:40], b[:40], c[:40]], request=body)
-        if run.profile.native:
-            bodies = [srv.completion_body("x", n_predict=200, seed=s) for s in (7, 7, 8)]
-            a, b, c = (srv.post("/completion", x)["content"] for x in bodies)
-            bad = (["the same seed gave another sample"] if a != b else []) + (["another seed gave the same sample"] if a == c else [])
-            run.judge("draw.seed", "the same seed repeats a sample and another seed changes it", bad, expected="same, different",
-                      observed=[a[:40], b[:40], c[:40]], request=bodies[0])
+
+    def seeds_native(srv):
+        bodies = [srv.completion_body("x", n_predict=200, seed=s) for s in (7, 7, 8)]
+        a, b, c = (srv.post("/completion", x)["content"] for x in bodies)
+        bad = (["the same seed gave another sample"] if a != b else []) + (["another seed gave the same sample"] if a == c else [])
+        run.judge("draw.seed", "the same seed repeats a sample and another seed changes it", bad, expected="same, different",
+                  observed=[a[:40], b[:40], c[:40]], request=bodies[0])
 
     def stream_same(srv):
         body = srv.completion_body("x", n_predict=300, seed=11, return_tokens=True)
@@ -574,10 +577,11 @@ def draw_checks(run: Run):
         run.judge("draw.n-choices", "n = 2 returns two different samples, numbered 0 and 1, and counts both", bad,
                   expected="2 choices of 64 digits", observed={"indexes": idx, "texts": texts, "usage": r["usage"]}, request=body)
 
-    pool.add("draw.chat.seed", "seeds", seeds)
-    pool.add("draw.n-choices", "n = 2", n_choices)
-    drawn_chat(11, "plain", "temperature 1", {}, base)
-    drawn_chat(12, "temperature-0.7", "temperature 0.7", {"temperature": 0.7}, law({"temperature": 0.7}))
+    if chat:
+        pool.add("draw.chat.seed", "seeds (chat)", seeds)
+        pool.add("draw.n-choices", "n = 2", n_choices)
+        drawn_chat(11, "plain", "temperature 1", {}, base)
+        drawn_chat(12, "temperature-0.7", "temperature 0.7", {"temperature": 0.7}, law({"temperature": 0.7}))
     if not run.profile.native:
         drawn_chat(13, "top_p-0.9", "top-p 0.9", {"top_p": 0.9}, law({"top_p": 0.9}))
         if "top_k" in dict(run.profile.chat_neutral):
@@ -586,6 +590,7 @@ def draw_checks(run: Run):
         pool.add("draw.order", "order of top-p and temperature", lambda srv: order(srv, True))
         pool.go("dice", "-draws", 1, slots=4, ctx=4096)
         return
+    pool.add("draw.seed", "seeds", seeds_native)
     pool.add("draw.stream", "stream equals non-stream", stream_same)
     drawn(0, "plain", "no sampler active", {}, base)
     drawn(1, "temperature-0.7", "temperature 0.7", {"temperature": 0.7}, law({"temperature": 0.7}))

@@ -184,7 +184,7 @@ def write_gguf(inst: Instrument, fam, path: str, name: str, extra_meta: dict | N
     """The LFM2 counterpart of ggufio.write_gguf. A block is a convolution when its number of key/value heads is 0."""
     import gguf
 
-    from .ggufio import _has_nfc, _pair_template, vocab_fields
+    from .ggufio import add_tokenizer
 
     cfg = inst.config
     w = gguf.GGUFWriter(path, "lfm2")
@@ -203,29 +203,7 @@ def write_gguf(inst: Instrument, fam, path: str, name: str, extra_meta: dict | N
     w.add_shortconv_l_cache(cfg["conv_L_cache"])
     w.add_quantization_version(2)
 
-    tokens, types, merges = vocab_fields(fam)              # from here to the metadata: as in ggufio.write_gguf
-    if fam.config.get("add_prefix_space") is not None:
-        w.add_bool("tokenizer.ggml.add_space_prefix", bool(fam.config["add_prefix_space"]))
-    w.add_tokenizer_model("gpt2")
-    w.add_tokenizer_pre(fam.gguf_pre)
-    w.add_token_list(tokens)
-    w.add_token_types(types)
-    w.add_token_merges(merges)
-    w.add_eos_token_id(cfg["eos_token_id"])
-    w.add_pad_token_id(cfg["pad_token_id"])
-    w.add_bos_token_id(cfg["bos_token_id"])
-    for field_name, token_id in fam.special_ids().items():
-        w.add_uint32(f"tokenizer.ggml.{field_name}_token_id", token_id)
-    w.add_add_bos_token(bool(fam.config.get("add_bos_token", False)))
-    w.add_add_eos_token(bool(fam.config.get("add_eos_token", False)))
-    if _pair_template(fam.raw.get("post_processor")):
-        w.add_bool("tokenizer.ggml.add_sep_token", False)
-    if fam.chat_template:
-        w.add_chat_template(fam.chat_template)
-    if _has_nfc(fam.raw.get("normalizer")):
-        w.add_bool("tokenizer.ggml.normalizer.nfc", True)
-    if "clean_up_tokenization_spaces" in fam.config:
-        w.add_bool("tokenizer.ggml.clean_spaces", bool(fam.config["clean_up_tokenization_spaces"]))
+    add_tokenizer(w, fam, cfg)
 
     w.add_string("testnzort.kind", inst.kind)
     w.add_string("testnzort.weights_sha256", inst.digest())

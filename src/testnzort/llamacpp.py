@@ -146,8 +146,9 @@ class LlamaServer(Endpoint):
     name = "llama.cpp server"
 
     def __init__(self, binary: str, model: str, *, slots: int = 4, ctx: int = 4096, args: tuple = (), jinja: bool = True,
-                 log_path: str | None = None, startup_timeout: float = 180.0, gpu_layers: int | None = None, threads: int | None = None):
-        self.binary, self.model, self.slots, self.ctx = binary, model, slots, ctx
+                 log_path: str | None = None, startup_timeout: float = 180.0, gpu_layers: int | None = None, threads: int | None = None, cwd: str | None = None):
+        self.binary, self.model = (os.path.abspath(p) if cwd else p for p in (binary, model))
+        self.slots, self.ctx, self.cwd = slots, ctx, cwd
         self.args, self.jinja, self.log_path, self.startup_timeout = tuple(args), jinja, log_path, startup_timeout
         self.gpu_layers = int(os.environ.get("TESTNZORT_GPU_LAYERS", "0")) if gpu_layers is None else gpu_layers
         self.threads = int(os.environ.get("TESTNZORT_THREADS", "0")) or threads
@@ -179,7 +180,7 @@ class LlamaServer(Endpoint):
         self._log = open(self.log_path, "w") if self.log_path else subprocess.DEVNULL
         # setpriv (util-linux) makes the engine end when this process is killed; a preexec_fn is not safe with threads
         guard = ["setpriv", "--pdeathsig", "TERM"] if sys.platform == "linux" and shutil.which("setpriv") else []
-        self.proc = subprocess.Popen(guard + cmd, stdout=self._log, stderr=subprocess.STDOUT, env=_lib_env(self.binary))
+        self.proc = subprocess.Popen(guard + cmd, stdout=self._log, stderr=subprocess.STDOUT, env=_lib_env(self.binary), cwd=self.cwd)
         deadline = time.monotonic() + self.startup_timeout
         while time.monotonic() < deadline:
             if self.proc.poll() is not None:

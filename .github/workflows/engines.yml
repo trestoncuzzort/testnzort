@@ -65,7 +65,7 @@ jobs:
       - name: Install testnzort
         run: pip install -q -e .
       - name: Build the instruments
-        run: testnzort build --family "$FAMILY" --only dice,actor --hf --out "out-$FAMILY"
+        run: testnzort build --family "$FAMILY" --only dice,actor,window --hf --out "out-$FAMILY"
       - name: Install the engine
         id: engine
         run: bash tools/get-engine.sh "$ENGINE" | tee /dev/stderr | grep -E '^(binary|version)=' >> "$GITHUB_OUTPUT"
@@ -78,7 +78,7 @@ jobs:
           run() { python tools/run_engine.py "$ENGINE" --binary "$BINARY" --version "$VERSION" --models "out-$FAMILY" --out results --draws "$DRAWS" "$@"; }
           if [ "$ENGINE" = vllm ]; then run; exit; fi      # only the dice is asked of it, with all cores
           run --part dice --threads 2 > dice.txt 2>&1 & dice=$!
-          run --part actor --threads 2 & actor=$!
+          { a=0; run --part actor --threads 2 || a=1; run --part window --threads 2 || a=1; exit $a; } & actor=$!
           code=0; wait $dice || code=1; wait $actor || code=1
           cat dice.txt; exit $code
       - uses: actions/upload-artifact@v4

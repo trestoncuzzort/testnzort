@@ -161,3 +161,18 @@ def test_engines_never_hold_more_threads_than_there_are_cores():
     with cores.held(1), pytest.raises(RuntimeError, match="second engine"), cores.held(1):
         pass
     assert cores.free == 4
+
+
+@pytest.mark.parametrize("profile, strict, chat, native", [("llama.cpp", False, True, True), ("llama.cpp", True, False, True), ("ollama", True, False, False),
+                                                            ("ollama", False, True, False), ("llama-cpp-python", True, True, False)])
+def test_drawn_chat_replies_only_where_digits_are_a_valid_reply(monkeypatch, tmp_path, profile, strict, chat, native):
+    from types import SimpleNamespace
+    logits = {str(i): -float(i + 1) for i in range(10)}
+    manifest = {"instruments": {"dice": {"meta": {"faces": logits, "logits": logits, "floor": -40.0, "face_text": "0123456789"}}}}
+    run = S.Run(SimpleNamespace(vocab=1000, strict_replies=strict), manifest, "", None, str(tmp_path), quiet=True, profile=profile)
+    ids = []
+    monkeypatch.setattr(S.Pool, "go", lambda self, *a, **k: ids.extend(t[0] for t in self.tasks))
+    S.draw_checks(run)
+    assert ("draw.chat.plain" in ids) == ("draw.n-choices" in ids) == ("draw.chat.seed" in ids) == chat
+    assert ("draw.seed" in ids) == ("draw.plain" in ids) == native
+    assert [r["id"] for r in run.results if r["verdict"] == "info"] == ([] if chat else ["draw.chat"])

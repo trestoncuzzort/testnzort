@@ -284,7 +284,7 @@ class _AsActor:
 
     def attempt(self, cid, title, fn):
         if cid != "actor.raw":                              # it reads prompts shorter than a period, where the two differ by design
-            type(self._run).attempt(self, cid, title, fn)
+            self._run.attempt("hybrid." + cid, title, fn)
 
     def record(self, cid, title, verdict, **kw):
         self._run.record("hybrid." + cid, title, verdict, **kw)

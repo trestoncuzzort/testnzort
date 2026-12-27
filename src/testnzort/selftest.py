@@ -28,6 +28,12 @@ RELEASES = {
 }
 MACHINES = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}
 DEEP = {"mirror.raw", "state.context-shift"}             # the checks that run the 255-layer mirror
+DRAWN = ("draw", "moedraw", "adapter")                   # the groups that spend their time drawing tokens
+# what a run covers: tokens drawn per sampling law, the groups left out, and whether the 255-layer mirror runs
+MODES = {"quick": (2000, DRAWN, False), "default": (2000, (), True), "full": (10000, (), True)}
+# measured on GitHub's runners, which have 3 or 4 processors, on 2026-12-27
+MINUTES = {"quick": "2 to 7 minutes", "default": "3 to 8 minutes", "full": "8 to 16 minutes"}
+GROUP_NAMES = {"draw": "drawn tokens under each sampler", "moedraw": "drawn tokens of the mixture-of-experts model", "adapter": "LoRA adapters and control vectors"}
 
 
 class Problem(Exception):
@@ -102,6 +108,29 @@ def known_file() -> str:
     return inside if os.path.exists(inside) else os.path.join(here, "..", "..", "known", name)
 
 
+LEFT_OUT = "left out: needs the 255-layer model"
+
+
+def _half_seen(draws: int) -> int:
+    """Percentage points by which a token of probability 0.3 must be off for the chi-square test (9 degrees of freedom,
+    refuted below p = 1e-4, that is above 33.7) to refute the law half the time: 9 + draws * d^2 / (0.3 * 0.7) = 33.7."""
+    return round(100 * (24.7 * 0.3 * 0.7 / draws) ** 0.5)
+
+
+def coverage(receipt: dict) -> list[str]:
+    """What the run covered and what it did not, from the receipt and not from the option that was given."""
+    draws, left = receipt["draws_per_law"], [GROUP_NAMES.get(g, g) for g in INSTRUMENTS_OF if g not in receipt["groups"]]
+    if any(r["note"] == LEFT_OUT for r in receipt["results"]):
+        left.append("the checks on the 255-layer model")
+    out = [f"  covered: {len(receipt['groups'])} of {len(INSTRUMENTS_OF)} groups of checks; where tokens are drawn, {draws:,} for each sampling law"]
+    if left:
+        out.append("  left out: " + "; ".join(left))
+    if draws < MODES["full"][0]:
+        out.append(f"  how fine that is: a likely token that came {_half_seen(draws)} percentage points too often would have an even chance of being noticed "
+                   f"(with --full, {MODES['full'][0]:,} tokens: {_half_seen(MODES['full'][0])} points)")
+    return out
+
+
 class PlainRun(Run):
     """A run that shows a count instead of a line per check, and can leave out the 255-layer mirror."""
 
@@ -111,7 +140,7 @@ class PlainRun(Run):
 
     def attempt(self, cid, title, fn):
         if cid in DEEP and not self.deep:
-            self.record(cid, title, INFO, note="left out by --quick")
+            self.record(cid, title, INFO, note=LEFT_OUT)
             return
         super().attempt(cid, title, fn)
 
@@ -149,8 +178,7 @@ def summary_lines(receipt: dict, outcome: dict, known: dict, *, own_build: bool)
         out += [f"    - {r['id']}: {r['note'][:300]}" for r in stuck]
     if outcome["healed"]:
         out.append(f"  known for {where}, but right in this run: {', '.join(outcome['healed'])}")
-    if any(r["note"] == "left out by --quick" for r in receipt["results"]):
-        out.append("  left out by --quick: the checks that need the 255-layer model")
+    out += coverage(receipt)
     if own_build and not receipt["hardware"]["gpu_layers"]:
         out.append("  no layers were put on a GPU; to test that, set TESTNZORT_GPU_LAYERS=999 and run again")
     if new:
@@ -177,7 +205,7 @@ def cmd_selftest(args):
             print(f"Fetching llama.cpp {TAG}, its own release build for this machine", flush=True)
             server = fetch_llama(cache)
         must_start(server)
-        print("Building the test models (about 240 MB)", flush=True)
+        print("Building the test models (about 510 MB)", flush=True)
         fam = load_family(fetch_family("qwen3", cache), "qwen3")
         models = os.path.join(home, "models")
         manifest = build_all(fam, models)
@@ -186,9 +214,12 @@ def cmd_selftest(args):
     except OSError as e:                                         # no network, no space, no permission
         sys.exit(f"testnzort selftest: could not prepare the test: {e}")
     jobs = args.jobs or max(1, min(8, usable_cores() // 2))
-    print("Running the checks" + (", without the 255-layer model" if args.quick else "") + "; this takes some minutes", flush=True)
-    run = PlainRun(fam, manifest, models, server, os.path.join(home, "logs"), width=jobs, deep=not args.quick)
-    receipt = run_all(run, tuple(INSTRUMENTS_OF), jobs=jobs)
+    mode = "quick" if args.quick else "full" if args.full else "default"
+    draws, without, deep = MODES[mode]
+    print(f"Running the checks ({mode}); on 3 or 4 processors this takes {MINUTES[mode]}", flush=True)
+    run = PlainRun(fam, manifest, models, server, os.path.join(home, "logs"), width=jobs, draws=draws, deep=deep)
+    receipt = run_all(run, tuple(g for g in INSTRUMENTS_OF if g not in without), jobs=jobs)
+    receipt["mode"] = mode
     outcome = compare_with_known(receipt["results"], known, receipt["groups"])
     receipt["outcome"] = {**outcome, "known": {k: known[k]["why"] for k in outcome["known"]}}
     with open(receipt_path, "w", encoding="utf-8") as f:
@@ -199,11 +230,14 @@ def cmd_selftest(args):
 
 
 def register(sub):
-    t = sub.add_parser("selftest", help="fetch llama.cpp (or take your own build), run every check and say in plain words what came out")
+    t = sub.add_parser("selftest", help="fetch llama.cpp (or take your own build), run the checks and say in plain words what came out")
     t.add_argument("--llama-server", metavar="PATH", help=f"test this llama-server instead of llama.cpp's release build {TAG}")
     much = t.add_mutually_exclusive_group()
-    much.add_argument("--quick", action="store_true", help="leave out the checks that need the 255-layer model")
-    much.add_argument("--full", action="store_true", help="every check (the default)")
+    much.add_argument("--quick", action="store_true",
+                      help=f"leave out the checks on drawn tokens, on adapters and on the 255-layer model ({MINUTES['quick']} on 3 or 4 processors)")
+    much.add_argument("--full", action="store_true",
+                      help=f"every check, with {MODES['full'][0]:,} drawn tokens for each sampling law ({MINUTES['full']}); "
+                           f"the default is every check with {MODES['default'][0]:,} ({MINUTES['default']})")
     t.add_argument("--jobs", type=int, help="how many groups of checks run at the same time (default: half the processors, at most 8)")
     t.add_argument("--receipt", metavar="FILE", help="write the full result as JSON here (default: in the cache folder)")
     t.set_defaults(fn=cmd_selftest)

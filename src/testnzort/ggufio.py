@@ -77,6 +77,34 @@ def gguf_name(name: str) -> str:
     return f"blk.{blk}.{table[rest]}"
 
 
+def add_tokenizer(w, fam: Family, cfg: dict, *, space_prefix: bool = True) -> None:
+    """The tokenizer part of the header, the same for every architecture and in the order the converter writes it.
+    `space_prefix`: the converter writes add_space_prefix for some architectures only."""
+    tokens, types, merges = vocab_fields(fam)
+    if space_prefix and fam.config.get("add_prefix_space") is not None:
+        w.add_bool("tokenizer.ggml.add_space_prefix", bool(fam.config["add_prefix_space"]))
+    w.add_tokenizer_model("gpt2")
+    w.add_tokenizer_pre(fam.gguf_pre)
+    w.add_token_list(tokens)
+    w.add_token_types(types)
+    w.add_token_merges(merges)
+    w.add_eos_token_id(cfg["eos_token_id"])
+    w.add_pad_token_id(cfg["pad_token_id"])
+    w.add_bos_token_id(cfg["bos_token_id"])
+    for field_name, token_id in fam.special_ids().items():
+        w.add_uint32(f"tokenizer.ggml.{field_name}_token_id", token_id)
+    w.add_add_bos_token(bool(fam.config.get("add_bos_token", False)))
+    w.add_add_eos_token(bool(fam.config.get("add_eos_token", False)))
+    if _pair_template(fam.raw.get("post_processor")):
+        w.add_bool("tokenizer.ggml.add_sep_token", False)
+    if fam.chat_template:
+        w.add_chat_template(fam.chat_template)
+    if _has_nfc(fam.raw.get("normalizer")):
+        w.add_bool("tokenizer.ggml.normalizer.nfc", True)
+    if "clean_up_tokenization_spaces" in fam.config:
+        w.add_bool("tokenizer.ggml.clean_spaces", bool(fam.config["clean_up_tokenization_spaces"]))
+
+
 def write_gguf(inst: Instrument, fam: Family, path: str, name: str, extra_meta: dict | None = None) -> None:
     import gguf
 
@@ -101,29 +129,7 @@ def write_gguf(inst: Instrument, fam: Family, path: str, name: str, extra_meta: 
     w.add_rope_dimension_count(hidden // heads)
     w.add_quantization_version(2)
 
-    tokens, types, merges = vocab_fields(fam)
-    if fam.config.get("add_prefix_space") is not None:
-        w.add_bool("tokenizer.ggml.add_space_prefix", bool(fam.config["add_prefix_space"]))
-    w.add_tokenizer_model("gpt2")
-    w.add_tokenizer_pre(fam.gguf_pre)
-    w.add_token_list(tokens)
-    w.add_token_types(types)
-    w.add_token_merges(merges)
-    w.add_eos_token_id(cfg["eos_token_id"])
-    w.add_pad_token_id(cfg["pad_token_id"])
-    w.add_bos_token_id(cfg["bos_token_id"])
-    for field_name, token_id in fam.special_ids().items():
-        w.add_uint32(f"tokenizer.ggml.{field_name}_token_id", token_id)
-    w.add_add_bos_token(bool(fam.config.get("add_bos_token", False)))
-    w.add_add_eos_token(bool(fam.config.get("add_eos_token", False)))
-    if _pair_template(fam.raw.get("post_processor")):
-        w.add_bool("tokenizer.ggml.add_sep_token", False)
-    if fam.chat_template:
-        w.add_chat_template(fam.chat_template)
-    if _has_nfc(fam.raw.get("normalizer")):
-        w.add_bool("tokenizer.ggml.normalizer.nfc", True)
-    if "clean_up_tokenization_spaces" in fam.config:
-        w.add_bool("tokenizer.ggml.clean_spaces", bool(fam.config["clean_up_tokenization_spaces"]))
+    add_tokenizer(w, fam, cfg)
 
     w.add_string("testnzort.kind", inst.kind)
     w.add_string("testnzort.weights_sha256", inst.digest())

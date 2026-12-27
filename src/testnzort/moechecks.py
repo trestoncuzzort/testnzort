@@ -14,6 +14,7 @@ from . import laws as L
 from . import moe as M
 from . import stats
 from . import suite as S
+from .llamacpp import REQUEST_TIMEOUT
 
 RECORDS = 12                       # alternatives asked for at each position: the ten faces and two other tokens
 ENGINE_TOL = S.LOGPROB_TOL         # for the engine's own log-softmax, as in the dice's checks
@@ -257,7 +258,8 @@ def moe_draw_checks(run):
 
     def draw(j):
         with run.server("moe", slots=16, ctx=S.PER_REQUEST + 256, tag=f"-draws-{j}") as srv, cf.ThreadPoolExecutor(16) as ex:
-            return [list(ex.map(lambda b: srv.post("/completion", b)["tokens"], part[j::width])) for part in (long, ones)]
+            # sixteen long replies share the engine, so each gets more than the time allowed for one request alone
+            return [list(ex.map(lambda b: srv.post("/completion", b, timeout=4 * REQUEST_TIMEOUT)["tokens"], part[j::width])) for part in (long, ones)]
 
     with cf.ThreadPoolExecutor(width) as ex:
         parts = list(ex.map(draw, range(width)))

@@ -33,12 +33,23 @@ def cmd_selfcheck(args):
     sys.exit(0 if selfcheck(_family(args), quick=args.quick, only=tuple(args.only.split(",")) if args.only else ()) else 1)
 
 
-def load_known(path: str | None) -> dict:
-    """Failures expected for a build: check id -> {"why": ..., "observed": text that the failure must show}."""
+def load_known(path: str | None, family: str = "qwen3") -> dict:
+    """Failures expected for a build: check id -> {"why": ..., "observed": text that the failure must show}.
+
+    An entry is written for the Qwen3 family and holds for every other one, unless its "families" says otherwise: the
+    text the failure shows with that family's template and tokenizer, or null where that family does not have it."""
     if not path:
         return {}
     with open(path, encoding="utf-8") as f:
-        return {k: v if isinstance(v, dict) else {"why": v} for k, v in json.load(f).items() if not k.startswith("_")}
+        entries = {k: v if isinstance(v, dict) else {"why": v} for k, v in json.load(f).items() if not k.startswith("_")}
+    out = {}
+    for cid, e in entries.items():
+        other = e.get("families", {})
+        if family not in other:
+            out[cid] = e
+        elif other[family] is not None:
+            out[cid] = {**e, "observed": other[family]}
+    return out
 
 
 def compare_with_known(results: list[dict], known: dict, groups) -> dict:
@@ -71,7 +82,7 @@ def cmd_run(args):
     groups = tuple(args.only.split(",")) if args.only else tuple(GROUPS)
     if set(groups) - set(GROUPS):
         sys.exit(f"unknown group in --only; the groups are {', '.join(GROUPS)}")
-    known = load_known(args.known)                               # before the run, so that a wrong path costs nothing
+    known = load_known(args.known, args.family)                  # before the run, so that a wrong path costs nothing
     if args.receipt:
         open(args.receipt, "a").close()
     run = Run(_family(args), manifest, args.models, args.llama_server, args.work or os.path.join(args.models, "work"), draws=args.draws,

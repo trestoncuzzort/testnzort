@@ -3,6 +3,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 permissions:
   contents: read
@@ -28,8 +29,10 @@ jobs:
         run: testnzort selfcheck
       - name: Get llama.cpp's release build
         run: bash tools/get-llama.sh b13642 2facaca94bc20f10f734bfdc1d27b031cb1f9b1f7d07b996392d109edcd4e36a
+      # Every group. 2,000 tokens per sampling law instead of 10,000: here the engine is a fixed build and the suite is what
+      # changes, and a law the suite gets wrong shows in 2,000. The full number is drawn by `testnzort run` and `selftest --full`.
       - name: Run the checks against llama.cpp's server
-        run: testnzort run --llama-server .cache/llama-b13642/llama-server --models out --jobs 4 --known known/llama.cpp-b13642.json --receipt receipt.json
+        run: testnzort run --llama-server .cache/llama-b13642/llama-server --models out --jobs 4 --draws 2000 --known known/llama.cpp-b13642.json --receipt receipt.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
