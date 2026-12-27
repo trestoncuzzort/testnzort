@@ -1,0 +1,35 @@
+{
+ "case": "gemma4-byte-tokens-vanish",
+ "title": "Gemma 4 vocabularies: characters written as byte tokens vanished from the text",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/21423",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/21488",
+ "before": {
+  "tag": "b8676",
+  "build": "version: 8676 (482d862bc) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": false,
+  "expected": {
+   "generated": "H♙",
+   "/detokenize": "H♙"
+  },
+  "observed": {
+   "generated": "H",
+   "/detokenize": "H"
+  },
+  "outcome": "wrong"
+ },
+ "after": {
+  "tag": "b8678",
+  "build": "version: 8678 (4aa962e2b) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": true,
+  "expected": {
+   "generated": "H♙",
+   "/detokenize": "H♙"
+  },
+  "observed": {
+   "generated": "H♙",
+   "/detokenize": "H♙"
+  },
+  "outcome": "right"
+ },
+ "holds": true
+}

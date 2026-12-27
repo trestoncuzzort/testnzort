@@ -1,0 +1,45 @@
+{
+ "case": "lora-scale-ram-prompt-cache",
+ "title": "The RAM prompt cache gave a request the state another LoRA scale had computed",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/30129",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/32434",
+ "before": {
+  "tag": "b12497",
+  "build": "version: 1.0.0-dev (build 12497, commit 3574df84b) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": false,
+  "expected": {
+   "P, scale 0": "0123456789012345",
+   "Q, scale 1": "9876547210987654",
+   "P, scale 1": "0127456789012745",
+   "P, scale 1, no cache (control)": "0127456789012745"
+  },
+  "observed": {
+   "P, scale 0": "0123456789012345",
+   "Q, scale 1": "9876547210987654",
+   "P, scale 1": "0123456789012345",
+   "P, scale 1, no cache (control)": "0127456789012745",
+   "prompt tokens reused by the third request": 255
+  },
+  "outcome": "wrong"
+ },
+ "after": {
+  "tag": "b12498",
+  "build": "version: 1.0.0-dev (build 12498, commit 52975342f) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": true,
+  "expected": {
+   "P, scale 0": "0123456789012345",
+   "Q, scale 1": "9876547210987654",
+   "P, scale 1": "0127456789012745",
+   "P, scale 1, no cache (control)": "0127456789012745"
+  },
+  "observed": {
+   "P, scale 0": "0123456789012345",
+   "Q, scale 1": "9876547210987654",
+   "P, scale 1": "0127456789012745",
+   "P, scale 1, no cache (control)": "0127456789012745",
+   "prompt tokens reused by the third request": 0
+  },
+  "outcome": "right"
+ },
+ "holds": true
+}

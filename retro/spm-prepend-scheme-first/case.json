@@ -1,0 +1,10 @@
+{
+ "title": "SentencePiece vocabularies: a space was put after every special token although the file asks for one at the start only",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/31986",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/31986",
+ "fix_commit": "98f870c220a7d09a95e5476c1ad2cea6b2cd2c1e",
+ "before": "b12738",
+ "after": "b12751",
+ "instrument": "dice"
+}

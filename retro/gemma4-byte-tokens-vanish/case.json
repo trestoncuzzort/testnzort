@@ -1,0 +1,10 @@
+{
+ "title": "Gemma 4 vocabularies: characters written as byte tokens vanished from the text",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/21423",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/21488",
+ "fix_commit": "4aa962e2b0d04e6be6944f899edbdbe26177e492",
+ "before": "b8676",
+ "after": "b8678",
+ "instrument": "actor"
+}

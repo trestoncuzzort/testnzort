@@ -1,0 +1,108 @@
+{
+ "case": "spm-prepend-scheme-first",
+ "title": "SentencePiece vocabularies: a space was put after every special token although the file asks for one at the start only",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/31986",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/31986",
+ "before": {
+  "tag": "b12738",
+  "build": "version: 1.0.0-dev (build 12738, commit 48ac73696) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": false,
+  "expected": {
+   "first: after special tokens": [
+    "<|S|>",
+    "u",
+    "<0x0A>",
+    "H",
+    "<|E|>",
+    "<0x0A>"
+   ],
+   "first: at the start (control)": [
+    "▁H"
+   ],
+   "always: after special tokens (control)": [
+    "<|S|>",
+    "▁u",
+    "<0x0A>",
+    "H",
+    "<|E|>",
+    "▁",
+    "<0x0A>"
+   ]
+  },
+  "observed": {
+   "first: after special tokens": [
+    "<|S|>",
+    "▁u",
+    "<0x0A>",
+    "H",
+    "<|E|>",
+    "▁",
+    "<0x0A>"
+   ],
+   "first: at the start (control)": [
+    "▁H"
+   ],
+   "always: after special tokens (control)": [
+    "<|S|>",
+    "▁u",
+    "<0x0A>",
+    "H",
+    "<|E|>",
+    "▁",
+    "<0x0A>"
+   ]
+  },
+  "outcome": "wrong"
+ },
+ "after": {
+  "tag": "b12751",
+  "build": "version: 1.0.0-dev (build 12751, commit 532d67426) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": true,
+  "expected": {
+   "first: after special tokens": [
+    "<|S|>",
+    "u",
+    "<0x0A>",
+    "H",
+    "<|E|>",
+    "<0x0A>"
+   ],
+   "first: at the start (control)": [
+    "▁H"
+   ],
+   "always: after special tokens (control)": [
+    "<|S|>",
+    "▁u",
+    "<0x0A>",
+    "H",
+    "<|E|>",
+    "▁",
+    "<0x0A>"
+   ]
+  },
+  "observed": {
+   "first: after special tokens": [
+    "<|S|>",
+    "u",
+    "<0x0A>",
+    "H",
+    "<|E|>",
+    "<0x0A>"
+   ],
+   "first: at the start (control)": [
+    "▁H"
+   ],
+   "always: after special tokens (control)": [
+    "<|S|>",
+    "▁u",
+    "<0x0A>",
+    "H",
+    "<|E|>",
+    "▁",
+    "<0x0A>"
+   ]
+  },
+  "outcome": "right"
+ },
+ "holds": true
+}

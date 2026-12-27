@@ -1,0 +1,49 @@
+{
+ "case": "checkpoint-of-unrelated-prompt",
+ "title": "Sliding window: a checkpoint of an earlier, unrelated prompt was restored into a new prompt",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/30666",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/30666",
+ "before": {
+  "tag": "b11734",
+  "build": "version: 0.7.0-dev (build 11734, commit f3fb2fcdb) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": false,
+  "expected": [
+   "B0",
+   "B0",
+   "B0",
+   "B0"
+  ],
+  "observed": {
+   "reply": [
+    "A0",
+    "A0",
+    "A0",
+    "A0"
+   ],
+   "tokens reused": 1
+  },
+  "outcome": "wrong"
+ },
+ "after": {
+  "tag": "b11738",
+  "build": "version: 0.7.0-dev (build 11738, commit f174553e1) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": true,
+  "expected": [
+   "B0",
+   "B0",
+   "B0",
+   "B0"
+  ],
+  "observed": {
+   "reply": [
+    "B0",
+    "B0",
+    "B0",
+    "B0"
+   ],
+   "tokens reused": 0
+  },
+  "outcome": "right"
+ },
+ "holds": true
+}

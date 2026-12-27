@@ -1,0 +1,33 @@
+{
+ "case": "slot-restore-loses-checkpoints",
+ "title": "Sliding window: after a slot was saved and restored, the next prompt was processed from its first token again",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/26004",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/26004",
+ "before": {
+  "tag": "b11505",
+  "build": "version: 0.6.0-dev (build 11505, commit ff5888f99) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": false,
+  "expected": "tokens reused: more than 0 of the 300 shared ones, both times",
+  "observed": {
+   "tokens reused": {
+    "kept": 300,
+    "saved and restored": 0
+   }
+  },
+  "outcome": "wrong"
+ },
+ "after": {
+  "tag": "b11507",
+  "build": "version: 0.6.0-dev (build 11507, commit c811cb8f0) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": true,
+  "expected": "tokens reused: more than 0 of the 300 shared ones, both times",
+  "observed": {
+   "tokens reused": {
+    "kept": 300,
+    "saved and restored": 283
+   }
+  },
+  "outcome": "right"
+ },
+ "holds": true
+}

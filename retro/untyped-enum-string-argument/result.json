@@ -1,0 +1,119 @@
+{
+ "case": "untyped-enum-string-argument",
+ "title": "Tagged tool calls: a string argument was not read as a string when its schema was nullable or an enum without a type",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/21316",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/21327",
+ "before": {
+  "tag": "b8653",
+  "build": "version: 8653 (1f34806c4) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": false,
+  "expected": {
+   "string (control)": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ],
+   "nullable string": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ],
+   "enum without type": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ]
+  },
+  "observed": {
+   "string (control)": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ],
+   "nullable string": [
+    [
+     "pick",
+     "not JSON: {\"value\":"
+    ]
+   ],
+   "enum without type": [
+    [
+     "pick",
+     "not JSON: {\"value\":\"light\""
+    ]
+   ]
+  },
+  "outcome": "wrong"
+ },
+ "after": {
+  "tag": "b8656",
+  "build": "version: 8656 (af5c13841) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": true,
+  "expected": {
+   "string (control)": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ],
+   "nullable string": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ],
+   "enum without type": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ]
+  },
+  "observed": {
+   "string (control)": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ],
+   "nullable string": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ],
+   "enum without type": [
+    [
+     "pick",
+     {
+      "value": "light"
+     }
+    ]
+   ]
+  },
+  "outcome": "right"
+ },
+ "holds": true
+}

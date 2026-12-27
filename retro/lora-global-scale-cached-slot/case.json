@@ -1,0 +1,10 @@
+{
+ "title": "After the global LoRA scale changed, a slot went on from the state computed under the old scale",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/30366",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/30367",
+ "fix_commit": "58a4a6b49ccc5a8915da562e8f384760c817d8d9",
+ "before": "b12409",
+ "after": "b12410",
+ "instrument": "actor"
+}

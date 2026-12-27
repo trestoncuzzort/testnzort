@@ -1,0 +1,65 @@
+{
+ "case": "stale-window-checkpoint",
+ "title": "Sliding window: a checkpoint reaching past the point where the prompt changed was kept and restored later",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/20532",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/20671",
+ "before": {
+  "tag": "b8392",
+  "build": "version: 8392 (627670601) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": false,
+  "expected": {
+   "wrong tokens in the third reply": 0
+  },
+  "observed": {
+   "wrong tokens in the third reply": 29,
+   "which": [
+    0,
+    1,
+    2,
+    3,
+    4,
+    5,
+    6,
+    7,
+    8,
+    9,
+    10,
+    11,
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25,
+    26,
+    27,
+    28
+   ],
+   "tokens reused": 535
+  },
+  "outcome": "wrong"
+ },
+ "after": {
+  "tag": "b8393",
+  "build": "version: 8393 (8cc2d8126) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": true,
+  "expected": {
+   "wrong tokens in the third reply": 0
+  },
+  "observed": {
+   "wrong tokens in the third reply": 0,
+   "which": [],
+   "tokens reused": 535
+  },
+  "outcome": "right"
+ },
+ "holds": true
+}

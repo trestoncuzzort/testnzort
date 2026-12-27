@@ -1,0 +1,10 @@
+{
+ "title": "Sliding window: a checkpoint of an earlier, unrelated prompt was restored into a new prompt",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/30666",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/30666",
+ "fix_commit": "f174553e1621c6a22a64e7bfcbb58d3a5c49e6fb",
+ "before": "b11734",
+ "after": "b11738",
+ "instrument": "window"
+}

@@ -1,0 +1,41 @@
+{
+ "case": "lora-global-scale-cached-slot",
+ "title": "After the global LoRA scale changed, a slot went on from the state computed under the old scale",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/30366",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/30367",
+ "before": {
+  "tag": "b12409",
+  "build": "version: 1.0.0-dev (build 12409, commit 5a4afd807) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": false,
+  "expected": {
+   "scale 0": "0123456789012345",
+   "scale 1": "0127456789012745",
+   "scale 1, no cache (control)": "0127456789012745"
+  },
+  "observed": {
+   "scale 0": "0123456789012345",
+   "scale 1": "0123456789012345",
+   "scale 1, no cache (control)": "0127456789012745",
+   "prompt tokens reused at scale 1": 255
+  },
+  "outcome": "wrong"
+ },
+ "after": {
+  "tag": "b12410",
+  "build": "version: 1.0.0-dev (build 12410, commit 58a4a6b49) | built with GNU 11.4.0 for Linux x86_64",
+  "ok": true,
+  "expected": {
+   "scale 0": "0123456789012345",
+   "scale 1": "0127456789012745",
+   "scale 1, no cache (control)": "0127456789012745"
+  },
+  "observed": {
+   "scale 0": "0123456789012345",
+   "scale 1": "0127456789012745",
+   "scale 1, no cache (control)": "0127456789012745",
+   "prompt tokens reused at scale 1": 0
+  },
+  "outcome": "right"
+ },
+ "holds": true
+}

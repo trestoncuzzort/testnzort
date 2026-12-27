@@ -1,0 +1,11 @@
+{
+ "title": "Tagged tool calls: a string argument was not read as a string when its schema was nullable or an enum without a type",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/21316",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/21327",
+ "fix_commit": "af5c13841fb9c2a708af505105cc611e0cc9db51",
+ "before": "b8653",
+ "after": "b8656",
+ "instrument": "actor",
+ "family": "qwen3-coder"
+}

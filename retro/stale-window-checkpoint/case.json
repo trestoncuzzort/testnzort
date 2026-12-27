@@ -1,0 +1,10 @@
+{
+ "title": "Sliding window: a checkpoint reaching past the point where the prompt changed was kept and restored later",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/issues/20532",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/20671",
+ "fix_commit": "8cc2d81264c6089ae86fc25a9f7e6e75114d3590",
+ "before": "b8392",
+ "after": "b8393",
+ "instrument": "window"
+}

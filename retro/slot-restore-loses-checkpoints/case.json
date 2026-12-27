@@ -1,0 +1,10 @@
+{
+ "title": "Sliding window: after a slot was saved and restored, the next prompt was processed from its first token again",
+ "engine": "llama.cpp server",
+ "issue": "https://github.com/ggml-org/llama.cpp/pull/26004",
+ "fix": "https://github.com/ggml-org/llama.cpp/pull/26004",
+ "fix_commit": "033df86b69ec1a333eb241f0c16325a4d43dcff5",
+ "before": "b11505",
+ "after": "b11507",
+ "instrument": "window"
+}
