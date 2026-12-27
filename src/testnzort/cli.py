@@ -119,7 +119,7 @@ def main(argv=None):
     c = sub.add_parser("selfcheck", help="check the instruments against their designed functions, with no engine at all")
     common(c)
     c.add_argument("--quick", action="store_true", help="leave out the 255-layer mirror")
-    c.add_argument("--only", help="comma-separated: dice, walk, mirror, actor, scripts, hybrid, moe, window")
+    c.add_argument("--only", help="comma-separated: dice, walk, mirror, actor, scripts, hybrid, moe, window, adapter")
     c.set_defaults(fn=cmd_selfcheck)
 
     r = sub.add_parser("run", help="run the checks against an engine")
@@ -132,7 +132,7 @@ def main(argv=None):
     r.add_argument("--weights", default="f32", choices=("f32", "f16"), help="precision the engine holds the weights in (default f32)")
     r.add_argument("--jobs", type=int, default=1, help="how many groups, and how many servers for the drawing checks, run at the same time (default 1); the engines never get more threads than there are cores")
     r.add_argument("--models", default="out", help="folder made by `testnzort build`")
-    r.add_argument("--only", help="comma-separated groups: dice, draw, walk, mirror, actor, state, hybrid, moe, moedraw, window (default: all)")
+    r.add_argument("--only", help="comma-separated groups: dice, draw, walk, mirror, actor, state, hybrid, moe, moedraw, window, adapter (default: all)")
     r.add_argument("--draws", type=int, default=10000, help="tokens drawn per sampling law")
     r.add_argument("--receipt", help="write the full result as JSON here")
     r.add_argument("--work", help="folder for server logs")

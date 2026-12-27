@@ -16,6 +16,7 @@ from dataclasses import dataclass
 
 import numpy as np
 
+from . import adapter_checks
 from . import instruments as I
 from . import laws as L
 from . import stats
@@ -1146,11 +1147,12 @@ GROUPS = {"dice": dice_checks, "draw": draw_checks, "walk": walk_checks, "mirror
           "hybrid": hybrid_checks,
           "moe": lambda run: moechecks.moe_checks(run),
           "moedraw": lambda run: moechecks.moe_draw_checks(run),
-          "window": window_checks}
-NATIVE_ONLY = ("walk", "state", "hybrid", "moe", "moedraw")       # these need llama.cpp's own endpoints, or its command line
+          "window": window_checks,
+          "adapter": lambda run: adapter_checks.adapter_checks(run)}
+NATIVE_ONLY = ("walk", "state", "hybrid", "moe", "moedraw", "adapter")       # these need llama.cpp's own endpoints, or its command line
 INSTRUMENTS_OF = {"dice": ("dice",), "draw": ("dice",), "walk": ("walk",), "mirror": ("mirror", "actor"), "actor": ("actor",),
                   "state": ("mirror", "actor", "walk", "dice"), "hybrid": ("hybrid",), "moe": ("moe",), "moedraw": ("moe",),
-                  "window": ("window",)}
+                  "window": ("window",), "adapter": ("dice", "walk", "actor")}
 
 
 def _hardware() -> dict:

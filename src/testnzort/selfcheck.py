@@ -3,6 +3,7 @@ from __future__ import annotations
 
 import numpy as np
 
+from . import adapters as A
 from . import instruments as I
 from . import refmodel as R
 from .actor import Actor
@@ -135,7 +136,11 @@ def selfcheck(fam: Family, quick: bool = False, only: tuple = ()) -> bool:
               ("scripts", lambda: check_scripts(fam, manifest)),
               ("hybrid", lambda: check_hybrid(fam.vocab, glyphs.cycle, ids, pick_blank(fam, glyphs))),
               ("moe", lambda: check_moe(fam.vocab, dice_faces(fam), ids)),
-              ("window", lambda: check_window(fam.vocab, glyphs.cycle, ids))]
+              ("window", lambda: check_window(fam.vocab, glyphs.cycle, ids)),
+              ("adapter, dice", lambda: A.check_dice(fam.vocab, dice_faces(fam), ids)),
+              ("adapter, walk", lambda: A.check_walk(fam.vocab, dice_faces(fam), ids)),
+              ("adapter, actor", lambda: A.check_actor(fam.vocab, glyphs.cycle, ids)),
+              ("adapter, control", lambda: A.check_control(fam.vocab, glyphs.cycle, ids))]
     if not quick:
         checks.insert(3, ("mirror, 256 tokens", lambda: check_mirror(fam.vocab, glyphs.cycle, ids, 256, lengths=(300,))))
     ok = True
