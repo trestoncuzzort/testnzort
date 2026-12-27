@@ -188,7 +188,7 @@ With Qwen3-0.6B the two mirostat rules were shown step by step, but a missed ave
 
 **The controls**
 
-Each passes in every family where it applies ([run](https://github.com/trestoncuzzort/testnzort/actions/runs/52147723554)). The last one, `actor.cache-counts`, passes there too, but has an [open question](#do-the-checks-notice-faults) of its own.
+Each passes in every family where it applies ([run](https://github.com/trestoncuzzort/testnzort/actions/runs/52147723554)). The last one, `actor.cache-counts`, passes there too; what it did [among the planted faults](#do-the-checks-notice-faults) was a mistake of the check.
 
 | Check that fails | Control that passes |
 |---|---|
@@ -332,7 +332,7 @@ A suite that passes everything would pass a correct engine too. [`tools/run_muta
 
 Of 135 planted faults, 134 were caught, on Qwen3 (2026-12-27, [run](https://github.com/trestoncuzzort/testnzort/actions/runs/52147723554); the table is [planted-faults.json](planted-faults.json), with the check that caught each). The missed one draws tokens at temperature 0.72 while the stated probabilities use 0.7. No probability then changes by more than 0.9 percentage points, which 10,000 draws cannot tell from chance; the same fault in the stated probabilities is caught at once.
 
-**Open: one check failed there with no fault planted.** When a check fails with a fault, it is run again without one. In part 6 of 12, `actor.cache-counts` failed in that second run too: for a prompt with nothing in common with the one before, the server reported 299 tokens from the cache and 1 evaluated, not 0 and 300. The same happened in part 6 of [the run before](https://github.com/trestoncuzzort/testnzort/actions/runs/52141178062). In all eight family runs of both the check passes. It is on no known list, and whether the engine, the check or the way the two follow each other is at fault is not settled. No planted fault is counted as caught by it.
+**A healthy engine that was called wrong.** In that run and [the one before](https://github.com/trestoncuzzort/testnzort/actions/runs/52141178062), `actor.cache-counts` failed with no fault planted: "299 from the cache and 1 evaluated, not 0 and 300". The check sends six prompts to one slot and compares `cache_n`, the number of prompt tokens the server did not have to read again, with what the prompt before leaves to reuse. llama.cpp's server also keeps earlier prompts in memory (`--cache-ram`, on by default) and may put one of them into the slot first. In part 6 of 12 two faults get as far as this check on the same server, and the second time the server still had the check's own last prompt. The server was right and the check was wrong. In a normal run the check is made once, and passes. The check now starts a server without that memory, where the count follows from the slot alone, and so do the three checks of `n_keep`. The planted-fault tool no longer looks past such a failure: it stops, and prints what the check said both times. None of the 134 faults is counted as caught by this check.
 
 The first 102 of these faults were planted before the newer groups existed. The suite of 23 December caught 55 of 102, on almost the same list, and the suite of the next day 101. Many of the present checks were written to close those gaps, so the number says how well the known gaps are closed, not how many unknown ones are left.
 
