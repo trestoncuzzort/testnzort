@@ -40,5 +40,9 @@
  "mirror.records.large-integers": {
   "why": "integers above 9223372036854775807 reach the chat template as negative numbers: https://github.com/ggml-org/llama.cpp/issues/35803",
   "observed": "the records carry other token ids"
+ },
+ "hybrid.cache-reuse": {
+  "why": "with cache reuse on, a hybrid model goes on from the convolution state of the old prompt, which belongs to no prefix of the new one: https://github.com/ggml-org/llama.cpp/pull/34757 (open) turns cache reuse off for recurrent and hybrid models",
+  "observed": "[\"prompt of 3: 2 of 256 tokens wrong, at places [252, 253]\", \"token 253 of the reply is B, which is not in the prompt\"]"
  }
 }

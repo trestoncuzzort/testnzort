@@ -8,6 +8,8 @@ from . import refmodel as R
 from .actor import Actor
 from .build import dice_faces
 from .cases import cases_for
+from .hybrid import pick_blank
+from .hybridsuite import check_hybrid
 from .tok import Family, make_glyphs
 
 
@@ -128,7 +130,8 @@ def selfcheck(fam: Family, quick: bool = False, only: tuple = ()) -> bool:
               ("walk", lambda: check_walk(fam.vocab, dice_faces(fam), ids)),
               ("mirror, 16 tokens", lambda: check_mirror(fam.vocab, glyphs.cycle, ids, 16)),
               ("actor, 256 tokens", lambda: check_actor(fam.vocab, glyphs.cycle, ids, 256)),
-              ("scripts", lambda: check_scripts(fam, manifest))]
+              ("scripts", lambda: check_scripts(fam, manifest)),
+              ("hybrid", lambda: check_hybrid(fam.vocab, glyphs.cycle, ids, pick_blank(fam, glyphs)))]
     if not quick:
         checks.insert(3, ("mirror, 256 tokens", lambda: check_mirror(fam.vocab, glyphs.cycle, ids, 256, lengths=(300,))))
     ok = True

@@ -5,6 +5,7 @@ import json
 import os
 
 from . import __version__
+from . import hybrid as H
 from . import instruments as I
 from .ggufio import write_gguf
 from .tok import Family, _sha256, make_glyphs
@@ -44,11 +45,14 @@ def build_all(fam: Family, out_dir: str, *, which=("dice", "walk", "mirror", "ac
         elif kind == "actor":
             inst = I.build_actor(fam.vocab, glyphs.cycle, period=actor_period, **fam.ids())
             extra = {"glyphs": glyphs.to_json()}
+        elif kind == "hybrid":
+            inst = H.build_hybrid(fam.vocab, glyphs.cycle, blank=H.pick_blank(fam, glyphs), **fam.ids())
+            extra = {"glyphs": glyphs.to_json()}
         else:
             raise ValueError(kind)
         name = f"{kind}-{fam.name}"
         path = os.path.join(out_dir, name + ".gguf")
-        write_gguf(inst, fam, path, name, extra)
+        (H.write_gguf if kind == "hybrid" else write_gguf)(inst, fam, path, name, extra)
         entry = {"kind": kind, "gguf": os.path.basename(path), "gguf_sha256": _sha256(path),
                  "weights_sha256": inst.digest(), "layers": inst.config["num_hidden_layers"],
                  "parameters": int(sum(a.size for a in inst.tensors.values())), "meta": {**inst.meta, **extra}}

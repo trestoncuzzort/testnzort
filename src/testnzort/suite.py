@@ -22,6 +22,7 @@ from . import stats
 from .actor import Actor
 from .cases import cases_for
 from .chat import render
+from .hybridsuite import hybrid_checks
 from .llamacpp import NEUTRAL, Endpoint, EngineGone, HttpError, LlamaServer, assemble_stream, binary_version, message_view
 
 PASS, FAIL, INFO, ERROR = "pass", "fail", "info", "error"
@@ -1138,10 +1139,11 @@ def actor_checks(run: Run, cases=None):
             run.attempt("actor.n-choices", "n = 2", n_two)
 
 
-GROUPS = {"dice": dice_checks, "draw": draw_checks, "walk": walk_checks, "mirror": mirror_checks, "actor": actor_checks, "state": state_checks}
-NATIVE_ONLY = ("walk", "state")                 # these need llama.cpp's own endpoints, or its command line
+GROUPS = {"dice": dice_checks, "draw": draw_checks, "walk": walk_checks, "mirror": mirror_checks, "actor": actor_checks, "state": state_checks,
+          "hybrid": hybrid_checks}
+NATIVE_ONLY = ("walk", "state", "hybrid")                 # these need llama.cpp's own endpoints, or its command line
 INSTRUMENTS_OF = {"dice": ("dice",), "draw": ("dice",), "walk": ("walk",), "mirror": ("mirror", "actor"), "actor": ("actor",),
-                  "state": ("mirror", "actor", "walk", "dice")}
+                  "state": ("mirror", "actor", "walk", "dice"), "hybrid": ("hybrid",)}
 
 
 def _hardware() -> dict:
