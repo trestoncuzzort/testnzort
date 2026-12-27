@@ -1,0 +1,53 @@
+name: selftest
+# The line a user pastes, on each system it is meant for.
+on:
+  workflow_dispatch:
+  push:
+    paths: [selftest.sh, selftest.ps1, .github/workflows/selftest.yml]
+
+permissions:
+  contents: read
+
+jobs:
+  selftest:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-24.04, ubuntu-24.04-arm, macos-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    timeout-minutes: 60
+    env:
+      RAW: https://raw.githubusercontent.com/${{ github.repository }}/${{ github.sha }}
+    steps:
+      - uses: actions/checkout@v4          # only for TESTNZORT_FROM: the code of this commit, not of the pinned one
+      - name: The pasted line (Linux, macOS)
+        if: runner.os != 'Windows'
+        working-directory: ${{ runner.temp }}
+        env:
+          TESTNZORT_FROM: ${{ github.workspace }}
+        run: curl -fsSL "$RAW/selftest.sh" | sh
+      - name: The pasted line (Windows PowerShell 5.1, which Windows ships)
+        if: runner.os == 'Windows'
+        shell: powershell
+        working-directory: ${{ runner.temp }}
+        env:
+          TESTNZORT_FROM: ${{ github.workspace }}
+        run: irm "$env:RAW/selftest.ps1" | iex
+      - name: The pinned commit can be fetched and started (Linux, macOS)
+        if: always() && runner.os != 'Windows'
+        working-directory: ${{ runner.temp }}
+        run: curl -fsSL "$RAW/selftest.sh" | sh -s -- --help
+      - name: The pinned commit can be fetched and started (Windows, PowerShell 7)
+        if: always() && runner.os == 'Windows'
+        shell: pwsh
+        working-directory: ${{ runner.temp }}
+        run: '& ([scriptblock]::Create((irm "$env:RAW/selftest.ps1"))) --help'
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: receipt-${{ matrix.os }}
+          path: |
+            ~/.cache/testnzort/selftest/receipt.json
+            ~/.cache/testnzort/selftest/logs/*.log
+            ~/AppData/Local/testnzort/selftest/receipt.json
+            ~/AppData/Local/testnzort/selftest/logs/*.log

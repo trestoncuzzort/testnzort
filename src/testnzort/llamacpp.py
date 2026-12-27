@@ -28,7 +28,7 @@ def free_port() -> int:
 
 
 def _lib_env(binary: str) -> dict:
-    return dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(os.path.abspath(binary)) + ":" + os.environ.get("LD_LIBRARY_PATH", ""))
+    return dict(os.environ, LD_LIBRARY_PATH=os.path.dirname(os.path.abspath(binary)) + os.pathsep + os.environ.get("LD_LIBRARY_PATH", ""))
 
 
 def binary_version(binary: str) -> str:

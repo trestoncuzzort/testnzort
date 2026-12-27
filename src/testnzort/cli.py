@@ -80,7 +80,7 @@ def cmd_run(args):
     outcome = compare_with_known(receipt["results"], known, receipt["groups"])
     receipt["outcome"] = {**outcome, "known": {k: known[k]["why"] for k in outcome["known"]}}
     if args.receipt:
-        with open(args.receipt, "w") as f:
+        with open(args.receipt, "w", encoding="utf-8") as f:
             json.dump(receipt, f, indent=1, ensure_ascii=False)
     s = receipt["summary"]
     print(f"\n{receipt['engine'].get('version', receipt['engine']['name'])}\n{s['pass']} passed, {s['fail']} failed, {s['error']} could not run, "
@@ -141,7 +141,13 @@ def main(argv=None):
     r.add_argument("--known", help="JSON file of failures expected for this build; the run then fails only on other failures, or when a listed one passes")
     r.set_defaults(fn=cmd_run)
 
+    from .selftest import register
+    register(sub)
+
     args = p.parse_args(argv)
+    for out in (sys.stdout, sys.stderr):                 # a Windows console or pipe may not know every character
+        if hasattr(out, "reconfigure"):
+            out.reconfigure(errors="replace")
     args.fn(args)
 
 

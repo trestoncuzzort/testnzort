@@ -21,6 +21,9 @@ testnzort = "testnzort.cli:main"
 [tool.hatch.build.targets.wheel]
 packages = ["src/testnzort"]
 
+[tool.hatch.build.targets.wheel.force-include]
+"known" = "testnzort/known"
+
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 markers = ["engine: needs a real inference engine binary (set TESTNZORT_LLAMA_SERVER)"]
