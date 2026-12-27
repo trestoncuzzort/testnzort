@@ -8,7 +8,7 @@ The definition: section 2.1 of "Mixtral of Experts" (arXiv 2401.04088), output =
 G = Softmax(TopK(x W_g)). Taking the softmax over all experts, keeping the best k and dividing by their sum, as
 llama.cpp and Hugging Face transformers do, is the same function.
 
-See docs/drafts/moe.md for the construction and its arithmetic.
+See docs/instruments.md for the construction and its arithmetic.
 """
 from __future__ import annotations
 
@@ -187,7 +187,7 @@ U = 2.0 ** -24                             # the rounding unit of 32-bit floats
 
 
 def logit_tolerance(k: int, size: float) -> float:
-    """Bound on the error of a mixed logit whose terms are at most `size` in 32-bit floats: see docs/drafts/moe.md."""
+    """Bound on the error of a mixed logit whose terms are at most `size` in 32-bit floats: see docs/instruments.md."""
     return (10 + 2 * k) * U * size
 
 

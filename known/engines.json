@@ -52,7 +52,7 @@
    "engine": "ollama",
    "title": "probability records are lost with held-back text",
    "class": "defect",
-   "why": "Definition: OpenAI's API reference, one entry per token in `logprobs.content`. Inherited from llama.cpp: a character spread over several tokens ([31451](https://github.com/ggml-org/llama.cpp/issues/31451)), and, in a stream, every token whose text the reply parser holds back or drops, seen with an ordinary Qwen3-0.6B too ([server-task.cpp](https://github.com/ggml-org/llama.cpp/blob/b13494/tools/server/server-task.cpp#L1233)). Ollama always streams from llama-server.",
+   "why": "Definition: OpenAI's API reference, one entry per token in `logprobs.content`. Inherited from llama.cpp: a character spread over several tokens ([31451](https://github.com/ggml-org/llama.cpp/issues/31451)), and, in a stream, every token whose text the reply parser holds back or drops, seen with an ordinary Qwen3-0.6B too ([server-task.cpp](https://github.com/ggml-org/llama.cpp/blob/b13494/tools/server/server-task.cpp#L1233)). Ollama always streams from llama-server. The loss in a stream is not reported to llama.cpp as of 2026-12-27.",
    "note": "records for 256 generated tokens",
    "check": "mirror\\.records"
   },
@@ -126,7 +126,7 @@
    "engine": "llama-cpp-python",
    "title": "an earlier turn's reasoning is left out",
    "class": "defect",
-   "why": "Definition: the publisher's template, which writes it. The request type for an assistant message has no field for it, so it is dropped before the template runs ([llama_types.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama_types.py#L233)).",
+   "why": "Definition: the publisher's template, which writes it. The request type for an assistant message has no field for it, so it is dropped before the template runs ([llama_types.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama_types.py#L233)). Not reported as of 2026-12-27, as far as we could find.",
    "note": "the reply differs|prompt_tokens is",
    "check": "reasoning-history"
   },
@@ -162,7 +162,7 @@
    "engine": "mistralrs",
    "title": "a grammar forbids the white space of the model's own tool-call format",
    "class": "defect",
-   "why": "Definition: the publisher's template. After `<tool_call>` mistral.rs restricts the next tokens to a grammar, also for tools that are not `strict`. For Qwen it allows a line break before `<function=` but not before the JSON call that Qwen3's template writes, so the model is forced into the other format; seen with an ordinary Qwen3-0.6B too ([qwen.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/qwen.rs#L64)). For LFM2.5 it allows no space after the comma between arguments ([liquid.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/liquid.rs#L59)). No report found.",
+   "why": "Definition: the publisher's template. After `<tool_call>` mistral.rs restricts the next tokens to a grammar, also for tools that are not `strict`. For Qwen it allows a line break before `<function=` but not before the JSON call that Qwen3's template writes, so the model is forced into the other format; seen with an ordinary Qwen3-0.6B too ([qwen.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/qwen.rs#L64)). For LFM2.5 it allows no space after the comma between arguments ([liquid.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/liquid.rs#L59)). Not reported as of 2026-12-27, as far as we could find.",
    "note": "^(content|reasoning|tool calls|finish_reason) |differs$",
    "check": "^actor\\.",
    "families": [
@@ -175,7 +175,7 @@
    "engine": "mistralrs",
    "title": "GLM's tool calls are forced into Qwen's format",
    "class": "defect",
-   "why": "Definition: the publisher's template, `<tool_call>name<arg_key>...`. mistral.rs has no parser for it, takes `<tool_call>` for Qwen's and restricts the next tokens to Qwen's grammar ([mod.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/mod.rs#L121)), so a right call is made impossible. GLM-4.7-Flash is on its list of [supported models](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/docs/src/content/docs/reference/supported-models.md). No report found.",
+   "why": "Definition: the publisher's template, `<tool_call>name<arg_key>...`. mistral.rs has no parser for it, takes `<tool_call>` for Qwen's and restricts the next tokens to Qwen's grammar ([mod.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/mod.rs#L121)), so a right call is made impossible. GLM-4.7-Flash is on its list of [supported models](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/docs/src/content/docs/reference/supported-models.md). Not reported as of 2026-12-27, as far as we could find.",
    "note": "^(content|reasoning|tool calls|finish_reason) |differs$",
    "check": "^actor\\.",
    "families": [
@@ -232,7 +232,7 @@
    "engine": "mistralrs",
    "title": "streamed probability records have another shape",
    "class": "defect",
-   "why": "Definition: OpenAI's API reference: a chunk's `logprobs` holds a list `content`. Here the record stands in its place ([response.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/response.rs#L114)). No report found.",
+   "why": "Definition: OpenAI's API reference: a chunk's `logprobs` holds a list `content`. Here the record stands in its place ([response.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/response.rs#L114)). Not reported as of 2026-12-27, as far as we could find.",
    "note": "a chunk.s logprobs has no list|0 records for 16 tokens",
    "check": "dice\\.reported\\.stream"
   },

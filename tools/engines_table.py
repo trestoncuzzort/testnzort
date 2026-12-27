@@ -2,7 +2,7 @@
 """Turn the receipts of an engines run into a table, with a cause and a class for every failure.
 
     gh run download RUN_ID -D results
-    python tools/engines_table.py results --url https://github.com/.../runs/RUN_ID --out docs/drafts/engines.md
+    python tools/engines_table.py results --url https://github.com/.../runs/RUN_ID --out docs/engines.md
 
 The causes are in known/engines.json, each found by reading the engine's source or documentation. A failure that no rule
 describes is printed and listed as not classified, and the script ends with 1, so a new failure cannot hide.

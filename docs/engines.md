@@ -1,132 +1,148 @@
 # Other engines, all eight families
 
-Made by `tools/engines_table.py` from the receipts of [this run](https://github.com/trestoncuzzort/testnzort/actions/runs/52072156359) of the `engines` workflow, on GitHub's runners without a graphics card. Do not edit by hand.
+Made by `tools/engines_table.py` from the receipts of [this run](https://github.com/trestoncuzzort/testnzort/actions/runs/52148787768) of the `engines` workflow, on GitHub's runners without a graphics card. Do not edit by hand.
 
 *Could not run* counts checks that ended in an error, such as an HTTP 500. *Not judged* counts checks that do not apply. The numbers under *causes* point to the list below.
 
 | Engine | Version | Family | Group | Passed | Failed | Could not run | Not judged | Causes |
 |---|---|---|---|--:|--:|--:|--:|---|
-| llama-cpp-python | 0.3.38 | glm47 | dice | 0 | 2 | 0 | 0 | 15 |
+| llama-cpp-python | 0.3.38 | glm47 | dice | 0 | 3 | 0 | 0 | 15, 16 |
 | llama-cpp-python | 0.3.38 | glm47 | draw | 7 | 1 | 0 | 0 | 8 |
 | llama-cpp-python | 0.3.38 | glm47 | mirror | 14 | 0 | 2 | 7 | 11 |
 | llama-cpp-python | 0.3.38 | glm47 | actor | 8 | 16 | 0 | 0 | 9, 10 |
-| llama-cpp-python | 0.3.38 | gpt-oss | dice | 0 | 2 | 0 | 0 | 15 |
+| llama-cpp-python | 0.3.38 | glm47 | window | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | gpt-oss | dice | 0 | 3 | 0 | 0 | 15, 16 |
 | llama-cpp-python | 0.3.38 | gpt-oss | draw | 7 | 1 | 0 | 0 | 8 |
 | llama-cpp-python | 0.3.38 | gpt-oss | mirror | 14 | 4 | 0 | 9 | 12 |
 | llama-cpp-python | 0.3.38 | gpt-oss | actor | 9 | 18 | 0 | 0 | 9, 10 |
-| llama-cpp-python | 0.3.38 | kimi-k2 | dice | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | gpt-oss | window | 0 | 0 | 0 | 2 |  |
+| llama-cpp-python | 0.3.38 | kimi-k2 | dice | 2 | 1 | 0 | 0 | 16 |
 | llama-cpp-python | 0.3.38 | kimi-k2 | draw | 7 | 1 | 0 | 0 | 8 |
 | llama-cpp-python | 0.3.38 | kimi-k2 | mirror | 16 | 2 | 0 | 9 | 14 |
 | llama-cpp-python | 0.3.38 | kimi-k2 | actor | 12 | 18 | 0 | 0 | 9, 10 |
-| llama-cpp-python | 0.3.38 | lfm2.5 | dice | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | kimi-k2 | window | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | lfm2.5 | dice | 2 | 1 | 0 | 0 | 16 |
 | llama-cpp-python | 0.3.38 | lfm2.5 | draw | 7 | 1 | 0 | 0 | 8 |
 | llama-cpp-python | 0.3.38 | lfm2.5 | mirror | 14 | 0 | 2 | 7 | 11 |
 | llama-cpp-python | 0.3.38 | lfm2.5 | actor | 11 | 19 | 0 | 0 | 9, 10 |
-| llama-cpp-python | 0.3.38 | nex-n2-mini | dice | 0 | 2 | 0 | 0 | 15 |
+| llama-cpp-python | 0.3.38 | lfm2.5 | window | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | nex-n2-mini | dice | 0 | 3 | 0 | 0 | 15, 16 |
 | llama-cpp-python | 0.3.38 | nex-n2-mini | draw | 7 | 1 | 0 | 0 | 8 |
 | llama-cpp-python | 0.3.38 | nex-n2-mini | mirror | 8 | 2 | 2 | 7 | 11, 14 |
 | llama-cpp-python | 0.3.38 | nex-n2-mini | actor | 8 | 16 | 0 | 0 | 9, 10 |
-| llama-cpp-python | 0.3.38 | qwen3 | dice | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | nex-n2-mini | window | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | qwen3 | dice | 2 | 1 | 0 | 0 | 16 |
 | llama-cpp-python | 0.3.38 | qwen3 | draw | 7 | 1 | 0 | 0 | 8 |
 | llama-cpp-python | 0.3.38 | qwen3 | mirror | 14 | 4 | 0 | 9 | 13, 14 |
 | llama-cpp-python | 0.3.38 | qwen3 | actor | 32 | 45 | 0 | 2 | 8, 9, 10 |
-| llama-cpp-python | 0.3.38 | qwen3-coder | dice | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | qwen3 | window | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | qwen3-coder | dice | 2 | 1 | 0 | 0 | 16 |
 | llama-cpp-python | 0.3.38 | qwen3-coder | draw | 7 | 1 | 0 | 0 | 8 |
 | llama-cpp-python | 0.3.38 | qwen3-coder | mirror | 8 | 2 | 2 | 7 | 11, 14 |
 | llama-cpp-python | 0.3.38 | qwen3-coder | actor | 12 | 18 | 0 | 0 | 9, 10 |
-| llama-cpp-python | 0.3.38 | qwen35 | dice | 0 | 2 | 0 | 0 | 15 |
+| llama-cpp-python | 0.3.38 | qwen3-coder | window | 2 | 0 | 0 | 0 |  |
+| llama-cpp-python | 0.3.38 | qwen35 | dice | 0 | 3 | 0 | 0 | 15, 16 |
 | llama-cpp-python | 0.3.38 | qwen35 | draw | 7 | 1 | 0 | 0 | 8 |
 | llama-cpp-python | 0.3.38 | qwen35 | mirror | 8 | 2 | 2 | 7 | 11, 14 |
 | llama-cpp-python | 0.3.38 | qwen35 | actor | 10 | 20 | 0 | 0 | 9, 10 |
-| mistralrs | 0.9.5 | glm47 | dice | 0 | 2 | 0 | 0 | 21, 22 |
-| mistralrs | 0.9.5 | glm47 | draw | 7 | 1 | 0 | 0 | 23 |
+| llama-cpp-python | 0.3.38 | qwen35 | window | 2 | 0 | 0 | 0 |  |
+| mistralrs | 0.9.5 | glm47 | dice | 0 | 3 | 0 | 0 | 22, 23 |
+| mistralrs | 0.9.5 | glm47 | draw | 7 | 1 | 0 | 0 | 24 |
 | mistralrs | 0.9.5 | glm47 | mirror | 27 | 0 | 0 | 0 |  |
-| mistralrs | 0.9.5 | glm47 | actor | 10 | 14 | 0 | 0 | 17 |
+| mistralrs | 0.9.5 | glm47 | actor | 10 | 14 | 0 | 0 | 18 |
 | mistralrs | 0.9.5 | gpt-oss | dice | 0 | 0 | 0 | 1 |  |
 | mistralrs | 0.9.5 | gpt-oss | draw | 0 | 0 | 0 | 1 |  |
 | mistralrs | 0.9.5 | gpt-oss | mirror | 0 | 0 | 0 | 9 |  |
-| mistralrs | 0.9.5 | gpt-oss | actor | 9 | 18 | 0 | 0 | 18 |
-| mistralrs | 0.9.5 | kimi-k2 | dice | 0 | 2 | 0 | 0 | 21, 22 |
-| mistralrs | 0.9.5 | kimi-k2 | draw | 7 | 1 | 0 | 0 | 23 |
-| mistralrs | 0.9.5 | kimi-k2 | mirror | 23 | 4 | 0 | 0 | 20 |
-| mistralrs | 0.9.5 | kimi-k2 | actor | 14 | 16 | 0 | 0 | 19 |
-| mistralrs | 0.9.5 | lfm2.5 | dice | 0 | 2 | 0 | 0 | 21, 22 |
-| mistralrs | 0.9.5 | lfm2.5 | draw | 7 | 1 | 0 | 0 | 23 |
+| mistralrs | 0.9.5 | gpt-oss | actor | 9 | 18 | 0 | 0 | 19 |
+| mistralrs | 0.9.5 | kimi-k2 | dice | 0 | 3 | 0 | 0 | 22, 23 |
+| mistralrs | 0.9.5 | kimi-k2 | draw | 7 | 1 | 0 | 0 | 24 |
+| mistralrs | 0.9.5 | kimi-k2 | mirror | 23 | 4 | 0 | 0 | 21 |
+| mistralrs | 0.9.5 | kimi-k2 | actor | 14 | 16 | 0 | 0 | 20 |
+| mistralrs | 0.9.5 | lfm2.5 | dice | 0 | 3 | 0 | 0 | 22, 23 |
+| mistralrs | 0.9.5 | lfm2.5 | draw | 7 | 1 | 0 | 0 | 24 |
 | mistralrs | 0.9.5 | lfm2.5 | mirror | 27 | 0 | 0 | 0 |  |
-| mistralrs | 0.9.5 | lfm2.5 | actor | 20 | 10 | 0 | 0 | 16 |
-| mistralrs | 0.9.5 | nex-n2-mini | dice | 0 | 2 | 0 | 0 | 21, 22 |
-| mistralrs | 0.9.5 | nex-n2-mini | draw | 7 | 1 | 0 | 0 | 23 |
+| mistralrs | 0.9.5 | lfm2.5 | actor | 20 | 10 | 0 | 0 | 17 |
+| mistralrs | 0.9.5 | nex-n2-mini | dice | 0 | 3 | 0 | 0 | 22, 23 |
+| mistralrs | 0.9.5 | nex-n2-mini | draw | 7 | 1 | 0 | 0 | 24 |
 | mistralrs | 0.9.5 | nex-n2-mini | mirror | 21 | 0 | 0 | 2 |  |
 | mistralrs | 0.9.5 | nex-n2-mini | actor | 24 | 0 | 0 | 0 |  |
-| mistralrs | 0.9.5 | qwen3 | dice | 0 | 2 | 0 | 0 | 21, 22 |
-| mistralrs | 0.9.5 | qwen3 | draw | 7 | 1 | 0 | 0 | 23 |
+| mistralrs | 0.9.5 | qwen3 | dice | 0 | 3 | 0 | 0 | 22, 23 |
+| mistralrs | 0.9.5 | qwen3 | draw | 7 | 1 | 0 | 0 | 24 |
 | mistralrs | 0.9.5 | qwen3 | mirror | 27 | 0 | 0 | 0 |  |
-| mistralrs | 0.9.5 | qwen3 | actor | 47 | 30 | 0 | 2 | 16 |
-| mistralrs | 0.9.5 | qwen3-coder | dice | 0 | 2 | 0 | 0 | 21, 22 |
-| mistralrs | 0.9.5 | qwen3-coder | draw | 7 | 1 | 0 | 0 | 23 |
+| mistralrs | 0.9.5 | qwen3 | actor | 47 | 30 | 0 | 2 | 17 |
+| mistralrs | 0.9.5 | qwen3-coder | dice | 0 | 3 | 0 | 0 | 22, 23 |
+| mistralrs | 0.9.5 | qwen3-coder | draw | 7 | 1 | 0 | 0 | 24 |
 | mistralrs | 0.9.5 | qwen3-coder | mirror | 21 | 0 | 0 | 2 |  |
 | mistralrs | 0.9.5 | qwen3-coder | actor | 30 | 0 | 0 | 0 |  |
-| mistralrs | 0.9.5 | qwen35 | dice | 0 | 2 | 0 | 0 | 21, 22 |
-| mistralrs | 0.9.5 | qwen35 | draw | 7 | 1 | 0 | 0 | 23 |
+| mistralrs | 0.9.5 | qwen35 | dice | 0 | 3 | 0 | 0 | 22, 23 |
+| mistralrs | 0.9.5 | qwen35 | draw | 7 | 1 | 0 | 0 | 24 |
 | mistralrs | 0.9.5 | qwen35 | mirror | 21 | 0 | 0 | 2 |  |
 | mistralrs | 0.9.5 | qwen35 | actor | 30 | 0 | 0 | 0 |  |
-| ollama | 0.40.25 | glm47 | dice | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | glm47 | dice | 3 | 0 | 0 | 0 |  |
 | ollama | 0.40.25 | glm47 | draw | 5 | 1 | 0 | 0 | 1 |
 | ollama | 0.40.25 | glm47 | mirror | 19 | 6 | 0 | 2 | 2, 4, 5, 7 |
 | ollama | 0.40.25 | glm47 | actor | 24 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | glm47 | window | 2 | 0 | 0 | 0 |  |
 | ollama | 0.40.25 | gpt-oss | dice | 0 | 0 | 0 | 1 |  |
 | ollama | 0.40.25 | gpt-oss | draw | 0 | 0 | 0 | 1 |  |
 | ollama | 0.40.25 | gpt-oss | mirror | 0 | 0 | 0 | 9 |  |
 | ollama | 0.40.25 | gpt-oss | actor | 27 | 0 | 0 | 0 |  |
-| ollama | 0.40.25 | kimi-k2 | dice | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | gpt-oss | window | 0 | 0 | 0 | 2 |  |
+| ollama | 0.40.25 | kimi-k2 | dice | 3 | 0 | 0 | 0 |  |
 | ollama | 0.40.25 | kimi-k2 | draw | 5 | 1 | 0 | 0 | 1 |
 | ollama | 0.40.25 | kimi-k2 | mirror | 13 | 12 | 0 | 2 | 3, 4, 5, 6, 7 |
 | ollama | 0.40.25 | kimi-k2 | actor | 30 | 0 | 0 | 0 |  |
-| ollama | 0.40.25 | lfm2.5 | dice | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | kimi-k2 | window | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | lfm2.5 | dice | 3 | 0 | 0 | 0 |  |
 | ollama | 0.40.25 | lfm2.5 | draw | 5 | 1 | 0 | 0 | 1 |
 | ollama | 0.40.25 | lfm2.5 | mirror | 18 | 7 | 0 | 2 | 2, 4, 5, 7 |
 | ollama | 0.40.25 | lfm2.5 | actor | 30 | 0 | 0 | 0 |  |
-| ollama | 0.40.25 | nex-n2-mini | dice | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | lfm2.5 | window | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | nex-n2-mini | dice | 3 | 0 | 0 | 0 |  |
 | ollama | 0.40.25 | nex-n2-mini | draw | 5 | 1 | 0 | 0 | 1 |
 | ollama | 0.40.25 | nex-n2-mini | mirror | 10 | 11 | 0 | 2 | 2, 5, 6 |
 | ollama | 0.40.25 | nex-n2-mini | actor | 24 | 0 | 0 | 0 |  |
-| ollama | 0.40.25 | qwen3 | dice | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | nex-n2-mini | window | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | qwen3 | dice | 3 | 0 | 0 | 0 |  |
 | ollama | 0.40.25 | qwen3 | draw | 5 | 1 | 0 | 0 | 1 |
 | ollama | 0.40.25 | qwen3 | mirror | 16 | 9 | 0 | 2 | 2, 4, 5, 6, 7 |
 | ollama | 0.40.25 | qwen3 | actor | 78 | 1 | 0 | 0 | 1 |
-| ollama | 0.40.25 | qwen3-coder | dice | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | qwen3 | window | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | qwen3-coder | dice | 3 | 0 | 0 | 0 |  |
 | ollama | 0.40.25 | qwen3-coder | draw | 5 | 1 | 0 | 0 | 1 |
 | ollama | 0.40.25 | qwen3-coder | mirror | 17 | 4 | 0 | 2 | 5, 6 |
 | ollama | 0.40.25 | qwen3-coder | actor | 30 | 0 | 0 | 0 |  |
-| ollama | 0.40.25 | qwen35 | dice | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | qwen3-coder | window | 2 | 0 | 0 | 0 |  |
+| ollama | 0.40.25 | qwen35 | dice | 3 | 0 | 0 | 0 |  |
 | ollama | 0.40.25 | qwen35 | draw | 5 | 1 | 0 | 0 | 1 |
 | ollama | 0.40.25 | qwen35 | mirror | 10 | 11 | 0 | 2 | 2, 5, 6 |
 | ollama | 0.40.25 | qwen35 | actor | 30 | 0 | 0 | 0 |  |
-| vllm | 0.35.0 | glm47 | dice | 0 | 2 | 0 | 0 | 24 |
+| ollama | 0.40.25 | qwen35 | window | 2 | 0 | 0 | 0 |  |
+| vllm | 0.35.0 | glm47 | dice | 2 | 1 | 0 | 0 | 25 |
 | vllm | 0.35.0 | glm47 | draw | 8 | 0 | 0 | 0 |  |
-| vllm | 0.35.0 | gpt-oss | dice | 0 | 2 | 0 | 0 | 24 |
+| vllm | 0.35.0 | gpt-oss | dice | 2 | 1 | 0 | 0 | 25 |
 | vllm | 0.35.0 | gpt-oss | draw | 8 | 0 | 0 | 0 |  |
-| vllm | 0.35.0 | kimi-k2 | dice | 0 | 2 | 0 | 0 | 24 |
+| vllm | 0.35.0 | kimi-k2 | dice | 2 | 1 | 0 | 0 | 25 |
 | vllm | 0.35.0 | kimi-k2 | draw | 8 | 0 | 0 | 0 |  |
-| vllm | 0.35.0 | lfm2.5 | dice | 0 | 2 | 0 | 0 | 24 |
+| vllm | 0.35.0 | lfm2.5 | dice | 2 | 1 | 0 | 0 | 25 |
 | vllm | 0.35.0 | lfm2.5 | draw | 8 | 0 | 0 | 0 |  |
-| vllm | 0.35.0 | nex-n2-mini | dice | 0 | 2 | 0 | 0 | 24 |
+| vllm | 0.35.0 | nex-n2-mini | dice | 2 | 1 | 0 | 0 | 25 |
 | vllm | 0.35.0 | nex-n2-mini | draw | 8 | 0 | 0 | 0 |  |
-| vllm | 0.35.0 | qwen3 | dice | 0 | 2 | 0 | 0 | 24 |
+| vllm | 0.35.0 | qwen3 | dice | 2 | 1 | 0 | 0 | 25 |
 | vllm | 0.35.0 | qwen3 | draw | 8 | 0 | 0 | 0 |  |
-| vllm | 0.35.0 | qwen3-coder | dice | 0 | 2 | 0 | 0 | 24 |
+| vllm | 0.35.0 | qwen3-coder | dice | 2 | 1 | 0 | 0 | 25 |
 | vllm | 0.35.0 | qwen3-coder | draw | 8 | 0 | 0 | 0 |  |
-| vllm | 0.35.0 | qwen35 | dice | 0 | 2 | 0 | 0 | 24 |
+| vllm | 0.35.0 | qwen35 | dice | 2 | 1 | 0 | 0 | 25 |
 | vllm | 0.35.0 | qwen35 | draw | 8 | 0 | 0 | 0 |  |
 
 ## Totals
 
 | Engine | Version | Passed | Failed or could not run |
 |---|---|--:|--:|
-| llama-cpp-python | 0.3.38 | 262 | 212 |
-| mistralrs | 0.9.5 | 400 | 113 |
-| ollama | 0.40.25 | 425 | 68 |
-| vllm | 0.35.0 | 64 | 16 |
+| llama-cpp-python | 0.3.38 | 276 | 220 |
+| mistralrs | 0.9.5 | 400 | 120 |
+| ollama | 0.40.25 | 446 | 68 |
+| vllm | 0.35.0 | 80 | 8 |
 
 ## Causes
 
@@ -160,7 +176,7 @@ Made by `tools/engines_table.py` from the receipts of [this run](https://github.
 
 ### 5. ollama: probability records are lost with held-back text
 
-**defect.** Definition: OpenAI's API reference, one entry per token in `logprobs.content`. Inherited from llama.cpp: a character spread over several tokens ([31451](https://github.com/ggml-org/llama.cpp/issues/31451)), and, in a stream, every token whose text the reply parser holds back or drops, seen with an ordinary Qwen3-0.6B too ([server-task.cpp](https://github.com/ggml-org/llama.cpp/blob/b13494/tools/server/server-task.cpp#L1233)). Ollama always streams from llama-server.
+**defect.** Definition: OpenAI's API reference, one entry per token in `logprobs.content`. Inherited from llama.cpp: a character spread over several tokens ([31451](https://github.com/ggml-org/llama.cpp/issues/31451)), and, in a stream, every token whose text the reply parser holds back or drops, seen with an ordinary Qwen3-0.6B too ([server-task.cpp](https://github.com/ggml-org/llama.cpp/blob/b13494/tools/server/server-task.cpp#L1233)). Ollama always streams from llama-server. The loss in a stream is not reported to llama.cpp as of 2026-12-27.
 
 - glm47: `mirror.records.user-unicode`
 - kimi-k2, lfm2.5, qwen3, qwen3-coder: `mirror.records.decomposed`, `mirror.records.user-unicode`
@@ -219,7 +235,7 @@ Made by `tools/engines_table.py` from the receipts of [this run](https://github.
 
 ### 13. llama-cpp-python: an earlier turn's reasoning is left out
 
-**defect.** Definition: the publisher's template, which writes it. The request type for an assistant message has no field for it, so it is dropped before the template runs ([llama_types.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama_types.py#L233)).
+**defect.** Definition: the publisher's template, which writes it. The request type for an assistant message has no field for it, so it is dropped before the template runs ([llama_types.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama_types.py#L233)). Not reported as of 2026-12-27, as far as we could find.
 
 - qwen3: `mirror.chat.reasoning-history`, `mirror.usage.reasoning-history`
 
@@ -235,57 +251,63 @@ Made by `tools/engines_table.py` from the receipts of [this run](https://github.
 
 - glm47, gpt-oss, nex-n2-mini, qwen35: `dice.reported.chat`, `dice.reported.stream`
 
-### 16. mistralrs: a grammar forbids the white space of the model's own tool-call format
+### 16. llama-cpp-python: one alternative more than was asked for
 
-**defect.** Definition: the publisher's template. After `<tool_call>` mistral.rs restricts the next tokens to a grammar, also for tools that are not `strict`. For Qwen it allows a line break before `<function=` but not before the JSON call that Qwen3's template writes, so the model is forced into the other format; seen with an ordinary Qwen3-0.6B too ([qwen.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/qwen.rs#L64)). For LFM2.5 it allows no space after the comma between arguments ([liquid.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/liquid.rs#L59)). No report found.
+**defect.** Definition: OpenAI's API reference, `top_logprobs` is the maximum number of most likely tokens to return. The library cuts the list to that number and then adds the drawn token ([llama.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama.py#L1779-L1781)), so a drawn token that is not among them makes the list one longer. That is the definition of the older completions endpoint, `logprobs+1` entries; the chat endpoint takes the list over as it is ([llama_chat_format.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama_chat_format.py#L317-L324)). The probabilities are right. Not reported as of 2026-12-27; pull request [2484](https://github.com/abetlen/llama-cpp-python/pull/2484) mentions the added token in passing, not as a fault.
+
+- glm47, gpt-oss, kimi-k2, lfm2.5, nex-n2-mini, qwen3, qwen3-coder, qwen35: `dice.reported.short-list`
+
+### 17. mistralrs: a grammar forbids the white space of the model's own tool-call format
+
+**defect.** Definition: the publisher's template. After `<tool_call>` mistral.rs restricts the next tokens to a grammar, also for tools that are not `strict`. For Qwen it allows a line break before `<function=` but not before the JSON call that Qwen3's template writes, so the model is forced into the other format; seen with an ordinary Qwen3-0.6B too ([qwen.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/qwen.rs#L64)). For LFM2.5 it allows no space after the comma between arguments ([liquid.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/liquid.rs#L59)). Not reported as of 2026-12-27, as far as we could find.
 
 - lfm2.5: `actor.round-trip-call-code.plain`, `actor.round-trip-call-code.stream`, `actor.round-trip-call-empty-string.plain`, `actor.round-trip-call-empty-string.stream`, `actor.round-trip-call-indent.plain`, `actor.round-trip-call-indent.stream`, `actor.round-trip-call-types.plain`, `actor.round-trip-call-types.stream`, `actor.round-trip-think-call.plain`, `actor.round-trip-think-call.stream`
 - qwen3: `actor.round-trip-call-code.plain`, `actor.round-trip-call-code.stream`, `actor.round-trip-call-empty-string.plain`, `actor.round-trip-call-empty-string.stream`, `actor.round-trip-call-indent.plain`, `actor.round-trip-call-indent.stream`, `actor.round-trip-call-types.plain`, `actor.round-trip-call-types.stream`, `actor.round-trip-call.plain`, `actor.round-trip-call.stream`, `actor.round-trip-think-call.plain`, `actor.round-trip-think-call.stream`, `actor.round-trip-two-calls.plain`, `actor.round-trip-two-calls.stream`, `actor.text-then-tool-call.plain`, `actor.text-then-tool-call.stream`, `actor.think-then-tool-call.plain`, `actor.think-then-tool-call.stream`, `actor.tool-call-empty-string.plain`, `actor.tool-call-empty-string.stream`, `actor.tool-call-escapes.plain`, `actor.tool-call-escapes.stream`, `actor.tool-call-leading-spaces.plain`, `actor.tool-call-leading-spaces.stream`, `actor.tool-call-two-args.plain`, `actor.tool-call-two-args.stream`, `actor.tool-call.plain`, `actor.tool-call.stream`, `actor.tool-calls-two.plain`, `actor.tool-calls-two.stream`
 
-### 17. mistralrs: GLM's tool calls are forced into Qwen's format
+### 18. mistralrs: GLM's tool calls are forced into Qwen's format
 
-**defect.** Definition: the publisher's template, `<tool_call>name<arg_key>...`. mistral.rs has no parser for it, takes `<tool_call>` for Qwen's and restricts the next tokens to Qwen's grammar ([mod.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/mod.rs#L121)), so a right call is made impossible. GLM-4.7-Flash is on its list of [supported models](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/docs/src/content/docs/reference/supported-models.md). No report found.
+**defect.** Definition: the publisher's template, `<tool_call>name<arg_key>...`. mistral.rs has no parser for it, takes `<tool_call>` for Qwen's and restricts the next tokens to Qwen's grammar ([mod.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/mod.rs#L121)), so a right call is made impossible. GLM-4.7-Flash is on its list of [supported models](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/docs/src/content/docs/reference/supported-models.md). Not reported as of 2026-12-27, as far as we could find.
 
 - glm47: `actor.round-trip-call-code.plain`, `actor.round-trip-call-code.stream`, `actor.round-trip-call-empty-string.plain`, `actor.round-trip-call-empty-string.stream`, `actor.round-trip-call-indent.plain`, `actor.round-trip-call-indent.stream`, `actor.round-trip-call-no-arguments.plain`, `actor.round-trip-call-no-arguments.stream`, `actor.round-trip-call-types.plain`, `actor.round-trip-call-types.stream`, `actor.round-trip-think-call.plain`, `actor.round-trip-think-call.stream`, `actor.round-trip-two-calls.plain`, `actor.round-trip-two-calls.stream`
 
-### 18. mistralrs: a gpt-oss reply ends at its first token
+### 19. mistralrs: a gpt-oss reply ends at its first token
 
 **defect.** Definition: the publisher's template, in which every reply starts with `<|channel|>`. mistral.rs counts that token among those that end a reply ([chat_template.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/pipeline/chat_template.rs#L192)). The prompt is right: its token count equals the reference. Known: [2604](https://github.com/EricLBuehler/mistral.rs/issues/2604), with a fix proposed in [2610](https://github.com/EricLBuehler/mistral.rs/pull/2610).
 
 - gpt-oss: `actor.round-trip-call-code.plain`, `actor.round-trip-call-code.stream`, `actor.round-trip-call-empty-string.plain`, `actor.round-trip-call-empty-string.stream`, `actor.round-trip-call-indent.plain`, `actor.round-trip-call-indent.stream`, `actor.round-trip-call-no-arguments.plain`, `actor.round-trip-call-no-arguments.stream`, `actor.round-trip-call-types.plain`, `actor.round-trip-call-types.stream`, `actor.round-trip-call.plain`, `actor.round-trip-call.stream`, `actor.round-trip-text.plain`, `actor.round-trip-text.stream`, `actor.round-trip-think-call.plain`, `actor.round-trip-think-call.stream`, `actor.round-trip-think-text.plain`, `actor.round-trip-think-text.stream`
 
-### 19. mistralrs: Kimi K2's tool calls come back as plain text
+### 20. mistralrs: Kimi K2's tool calls come back as plain text
 
 **difference.** There is no parser for this format ([list](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/mod.rs#L41)), and Kimi K2 is named nowhere in its documentation. The text is the scripted reply.
 
 - kimi-k2: `actor.round-trip-call-code.plain`, `actor.round-trip-call-code.stream`, `actor.round-trip-call-empty-string.plain`, `actor.round-trip-call-empty-string.stream`, `actor.round-trip-call-indent.plain`, `actor.round-trip-call-indent.stream`, `actor.round-trip-call-no-arguments.plain`, `actor.round-trip-call-no-arguments.stream`, `actor.round-trip-call-types.plain`, `actor.round-trip-call-types.stream`, `actor.round-trip-call.plain`, `actor.round-trip-call.stream`, `actor.round-trip-think-call.plain`, `actor.round-trip-think-call.stream`, `actor.round-trip-two-calls.plain`, `actor.round-trip-two-calls.stream`
 
-### 20. mistralrs: `tojson(separators=...)` is ignored
+### 21. mistralrs: `tojson(separators=...)` is ignored
 
 **defect.** Definition: transformers' `tojson`, which takes `separators`; Kimi K2's template asks for JSON without spaces and gets it with them ([chat_template.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/pipeline/chat_template.rs#L372)). A fix is proposed in [2434](https://github.com/EricLBuehler/mistral.rs/pull/2434).
 
 - kimi-k2: `mirror.chat.large-integers`, `mirror.chat.with-tool`, `mirror.usage.large-integers`, `mirror.usage.with-tool`
 
-### 21. mistralrs: alternatives name their tokens by number
+### 22. mistralrs: alternatives name their tokens by number
 
 **defect.** Definition: OpenAI's API reference: `token` is text and `bytes` a list of numbers. Here `token` is the id and `bytes` the text. The probabilities are right. Known: [2567](https://github.com/EricLBuehler/mistral.rs/issues/2567).
 
-- glm47, kimi-k2, lfm2.5, nex-n2-mini, qwen3, qwen3-coder, qwen35: `dice.reported.chat`
+- glm47, kimi-k2, lfm2.5, nex-n2-mini, qwen3, qwen3-coder, qwen35: `dice.reported.chat`, `dice.reported.short-list`
 
-### 22. mistralrs: streamed probability records have another shape
+### 23. mistralrs: streamed probability records have another shape
 
-**defect.** Definition: OpenAI's API reference: a chunk's `logprobs` holds a list `content`. Here the record stands in its place ([response.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/response.rs#L114)). No report found.
+**defect.** Definition: OpenAI's API reference: a chunk's `logprobs` holds a list `content`. Here the record stands in its place ([response.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/response.rs#L114)). Not reported as of 2026-12-27, as far as we could find.
 
 - glm47, kimi-k2, lfm2.5, nex-n2-mini, qwen3, qwen3-coder, qwen35: `dice.reported.stream`
 
-### 23. mistralrs: usage counts one of two choices
+### 24. mistralrs: usage counts one of two choices
 
 **defect.** Definition: OpenAI's API reference: `completion_tokens` counts what was generated. Known, with a fix proposed: [2574](https://github.com/EricLBuehler/mistral.rs/pull/2574).
 
 - glm47, kimi-k2, lfm2.5, nex-n2-mini, qwen3, qwen3-coder, qwen35: `draw.n-choices`
 
-### 24. vllm: the sampled token stands first among the alternatives
+### 25. vllm: the drawn token pushes a more likely one off a short list
 
-**difference.** OpenAI's API reference states no order. vLLM puts the sampled token first and the others behind it by probability ([logprobs.py](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/logprobs.py#L577)); the probabilities are right. The same order has a worse effect that this check does not reach: a sampled token outside the asked number pushes out the last alternative ([72314](https://github.com/vllm-project/vllm/issues/72314)).
+**defect.** Definition: OpenAI's API reference, `top_logprobs` is the number of most likely tokens to return. vLLM puts the drawn token first and then cuts the list to that number ([serving.py](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/entrypoints/generate/base/serving.py#L359)), so a drawn token that is not among them costs the last one its place. Known: [72314](https://github.com/vllm-project/vllm/issues/72314), with a fix proposed in [76815](https://github.com/vllm-project/vllm/pull/76815).
 
-- glm47, gpt-oss, kimi-k2, lfm2.5, nex-n2-mini, qwen3, qwen3-coder, qwen35: `dice.reported.chat`, `dice.reported.stream`
+- glm47, gpt-oss, kimi-k2, lfm2.5, nex-n2-mini, qwen3, qwen3-coder, qwen35: `dice.reported.short-list`

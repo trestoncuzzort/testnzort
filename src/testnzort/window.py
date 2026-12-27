@@ -8,7 +8,7 @@ at which the reply reads the prompt back. The aims are chosen so that every comb
 with a window one too small, right or one too large, gives a different sum: the reply says which layers had a window
 and how wide it was.
 
-The construction and its arithmetic are written out in docs/drafts/swa.md. refolmo.py is the independent forward pass.
+The construction and its arithmetic are written out in docs/instruments.md. refolmo.py is the independent forward pass.
 """
 from __future__ import annotations
 

@@ -18,7 +18,30 @@
   "window.swa-full.file.again": "with --swa-full a saved prompt state holds only the last window of the windowed layers, but is taken up as if it were whole: https://github.com/ggml-org/llama.cpp/pull/28873#issuecomment-5672798523 (a comment of 2026-09-15, unanswered); a build of the open pull request https://github.com/ggml-org/llama.cpp/pull/34469 gives the right replies",
   "adapter.init-without-apply.stated": "--lora-init-without-apply leaves the adapters at scale 1: https://github.com/ggml-org/llama.cpp/issues/28674 (closed as stale; fix proposed in pull request 28707, open)",
   "adapter.init-without-apply.drawn": "--lora-init-without-apply leaves the adapters at scale 1: https://github.com/ggml-org/llama.cpp/issues/28674 (closed as stale; fix proposed in pull request 28707, open)",
-  "adapter.request-empty.stated": "an empty lora list in a request is treated as if the field were missing: https://github.com/ggml-org/llama.cpp/issues/28674 (closed as stale; fix proposed in pull request 28707, open)"
+  "dice.mirostat-1.second-step": "mirostat measures a token's surprise after its cut instead of under the model's own distribution as the paper defines it, so the cut settles in another place; b7750 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "dice.mirostat-2.second-step": "mirostat 2.0 measures a token's surprise after its cut instead of under the model's own distribution as the paper defines it, so the cut settles in another place; b7750 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "dice.mirostat-2.grammar": "with a grammar, a draw that the grammar refuses still moves mirostat's cut, although that token is not part of the text; b7750 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "schema.pattern.quote": "a quotation mark in a schema's `pattern` goes into the grammar as it is, without the escape that JSON needs inside a string; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "schema.pattern.backslash": "a backslash in a schema's `pattern` goes into the grammar as it is, without the escape that JSON needs inside a string; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "schema.number.exponent-07": "the grammar for a JSON number allows no exponent that begins with 0, though JSON does, so a model that writes 1e-07 is made to write another number; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "actor.number.exponent-07": "the grammar for a JSON number allows no exponent that begins with 0, though JSON does, so a tool call's argument 1e-07 reaches the client as another number; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "actor.logprobs.top-0": "the chat endpoint takes `top_logprobs: 0` as if `logprobs` were off, so `logprobs: true` gets no `logprobs` field and no records; b9704 is right, b9707 is wrong (pull request 24150 is one of the changes between them); not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "state.n-keep.more": "an n_keep above the prompt's length is not brought down to it, so a context shift also keeps the beginning of the reply; llama-completion does limit it; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "actor.readme.tokens-cached": "documentation: the README calls tokens_cached the prompt's tokens that could be re-used, the server gives the number of tokens in the slot; timings.cache_n has the re-used ones; the first build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "api.messages.readme-defaults": "documentation: the README gives /v1/messages a default temperature and top_p of 1.0 and 1.0, the server uses its own defaults, 0.8 and 0.95; the first build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "api.chat.prefill-whole": "the whole reply to a prefilled answer repeats the prefilled text although `echo` is off; the streamed one does not; b9198 is right, b9200 is wrong; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "api.messages.prefill-whole": "the whole reply to a prefilled answer repeats the prefilled text although `echo` is off; the streamed one does not; b9198 is right, b9200 is wrong; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "api.messages.document": "/v1/messages drops a document block without an error, so the model answers without the document; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "api.messages.schema": "/v1/messages takes no notice of the schema in `output_config.format` and gives no error; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "api.responses.instructions-null": "`instructions: null` on /v1/responses becomes an empty system message, which also takes the place of a template's own system prompt; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "api.responses.refusal": "/v1/responses answers HTTP 400 when the history holds an assistant message with a refusal part, a type that OpenAI's API has; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "actor.empty-message.plain": "when nothing is left of a reply after the format's markers are taken off, the whole (not streamed) reply gives the markers as content; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "actor.stop.split-character": "a stop string is missed when its last character, a space, lies in one token with the first bytes of a character that is not complete yet; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "actor.limit.held-text": "text held back because a stop string might begin there is never sent when the stream ends at the token limit; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "mirror.prefill.empty": "an empty last assistant message is dropped and no assistant turn is opened, so the prompt ends after the user's turn; since commit 39cf5d619 (pull request 23089), between b9198 (right) and b9200 (wrong); not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "mirror.text.closing-s-tag": "the text </s>, an ordinary vocabulary entry in this family, is taken for a control token wherever it appears in a prompt; b8109 is right, b8110 is wrong (commit 237958db3, pull request 18825); not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "adapter.request-empty.stated": "an empty lora list in a request is treated as if the field were missing: https://github.com/ggml-org/llama.cpp/issues/28674 (closed as stale; fix proposed in pull request 28707, open)",
+  "actor.cache-counts": "nothing in common: 299 from the cache and 1 evaluated, not 0 and 300"
  },
  "caught": 134,
  "missed": 1,
@@ -32,10 +55,10 @@
    "caught_by": "dice.stated.top_k-1",
    "note": "'0': 0.600000024, the law says 1; '1': 0.399999976, the law says 0; the chosen token's own probability is 0.399999976, the law says 0",
    "messages_changed": {
-    "dice": "1 of 12"
+    "dice": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 0.3
+   "seconds": 0.4
   },
   {
    "fault": "temperature-0.72",
@@ -45,10 +68,10 @@
    "caught_by": "dice.stated.temperature-0.7",
    "note": "'0': 0.385926664, the law says 0.394489986; '1': 0.219752371, the law says 0.221043135; '2': 0.147369474, the law says 0.146552466; '3': 0.0839143693, the law says 0.0821172087; '4': 0.0615515597, the",
    "messages_changed": {
-    "dice": "1 of 9"
+    "dice": "1 of 10"
    },
    "draws_per_law": 2000,
-   "seconds": 0.3
+   "seconds": 0.4
   },
   {
    "fault": "temperature-2.02",
@@ -58,10 +81,10 @@
    "caught_by": "dice.stated.temperature-2.0",
    "note": "'0': 0.190166846, the law says 0.191190522; '1': 0.155582562, the law says 0.156106406; '2': 0.134930477, the law says 0.135192114; '3': 0.110391624, the law says 0.110383898; '4': 0.0988464132, the l",
    "messages_changed": {
-    "dice": "1 of 11"
+    "dice": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "fault": "top_p-plus-0.02",
@@ -71,7 +94,7 @@
    "caught_by": "dice.stated.top_p-0.29",
    "note": "'0': 0.600000024, the law says 1; '1': 0.399999976, the law says 0; the chosen token's own probability is 0.399999976, the law says 0",
    "messages_changed": {
-    "dice": "1 of 17"
+    "dice": "1 of 18"
    },
    "draws_per_law": 2000,
    "seconds": 0.4
@@ -84,7 +107,7 @@
    "caught_by": "dice.stated.top_p-0.31",
    "note": "'0': 1, the law says 0.600000004; '1': 0, the law says 0.399999996; the chosen token's own probability is 1, the law says 0.600000004",
    "messages_changed": {
-    "dice": "2 of 18"
+    "dice": "2 of 19"
    },
    "draws_per_law": 2000,
    "seconds": 0.3
@@ -97,10 +120,10 @@
    "caught_by": "dice.stated.min_p-0.065",
    "note": "'0': 0.309278369, the law says 0.303030307; '1': 0.206185564, the law says 0.202020201; '2': 0.154639184, the law says 0.151515153; '3': 0.103092782, the law says 0.1010101; '4': 0.0824742243, the law",
    "messages_changed": {
-    "dice": "1 of 25"
+    "dice": "1 of 26"
    },
    "draws_per_law": 2000,
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "fault": "min_p-minus-0.04",
@@ -110,10 +133,10 @@
    "caught_by": "dice.stated.min_p-0.065",
    "note": "'0': 0.300000012, the law says 0.303030307; '1': 0.199999988, the law says 0.202020201; '2': 0.150000006, the law says 0.151515153; '3': 0.099999994, the law says 0.1010101; '4': 0.0799999982, the law",
    "messages_changed": {
-    "dice": "1 of 25"
+    "dice": "1 of 26"
    },
    "draws_per_law": 2000,
-   "seconds": 0.4
+   "seconds": 0.5
   },
   {
    "fault": "bias-scaled",
@@ -123,10 +146,10 @@
    "caught_by": "dice.stated.logit_bias-1",
    "note": "'0': 0.240982994, the law says 0.136190474; '1': 0.216861993, the law says 0.246802723; '2': 0.162646502, the law says 0.185102045; '3': 0.108430997, the law says 0.123401361; '4': 0.0867448002, the l",
    "messages_changed": {
-    "dice": "2 of 35"
+    "dice": "2 of 36"
    },
    "draws_per_law": 2000,
-   "seconds": 0.3
+   "seconds": 0.6
   },
   {
    "fault": "bias-ignored",
@@ -136,10 +159,10 @@
    "caught_by": "dice.stated.logit_bias-100",
    "note": "'0': 0.300000012, the law says 1.59431831e-44; '1': 0.199999988, the law says 0.285714287; '2': 0.150000006, the law says 0.214285718; '3': 0.099999994, the law says 0.142857143; '4': 0.0799999982, th",
    "messages_changed": {
-    "dice": "1 of 34"
+    "dice": "1 of 35"
    },
    "draws_per_law": 2000,
-   "seconds": 0.4
+   "seconds": 0.5
   },
   {
    "fault": "repeat_penalty-on",
@@ -149,10 +172,10 @@
    "caught_by": "dice.stated.penalties-off",
    "note": "'0': 0.296269029, the law says 0.300000004; '1': 0.193548754, the law says 0.199999999; '2': 0.143088505, the law says 0.150000002; '3': 0.104883917, the law says 0.0999999995; '4': 0.0839071348, the ",
    "messages_changed": {
-    "dice": "35 of 37"
+    "dice": "35 of 38"
    },
    "draws_per_law": 2000,
-   "seconds": 0.5
+   "seconds": 0.8
   },
   {
    "fault": "presence_penalty-on",
@@ -162,7 +185,7 @@
    "caught_by": "dice.stated.penalties-off",
    "note": "'0': 0.289349109, the law says 0.300000004; '1': 0.192899406, the law says 0.199999999; '2': 0.144674554, the law says 0.150000002; '3': 0.106593415, the law says 0.0999999995; '4': 0.0852747262, the ",
    "messages_changed": {
-    "dice": "35 of 37"
+    "dice": "35 of 38"
    },
    "draws_per_law": 2000,
    "seconds": 0.5
@@ -175,10 +198,10 @@
    "caught_by": "dice.stated.greedy",
    "note": "'0': 0.9996984, the law says 1; '1': 0.000300637854, the law says 0; the chosen token's own probability is 0.9996984, the law says 1",
    "messages_changed": {
-    "dice": "2 of 7"
+    "dice": "2 of 8"
    },
    "draws_per_law": 2000,
-   "seconds": 0.3
+   "seconds": 0.5
   },
   {
    "fault": "seed-ignored",
@@ -188,11 +211,11 @@
    "caught_by": "draw.seed",
    "note": "the same seed gave another sample",
    "messages_changed": {
-    "dice": "75 of 77",
+    "dice": "115 of 118",
     "draw": "3 of 9"
    },
    "draws_per_law": 2000,
-   "seconds": 14.9
+   "seconds": 16.2
   },
   {
    "fault": "chat-seed-ignored",
@@ -202,11 +225,11 @@
    "caught_by": "draw.chat.seed",
    "note": "the same seed gave another sample",
    "messages_changed": {
-    "dice": "2 of 77",
+    "dice": "3 of 118",
     "draw": "3 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 2.5
+   "seconds": 4.2
   },
   {
    "fault": "chat-temperature",
@@ -216,11 +239,11 @@
    "caught_by": "draw.chat.plain",
    "note": "the frequencies do not fit: chi-square 199.7 on 9 degrees of freedom, p = 3.84e-38",
    "messages_changed": {
-    "dice": "2 of 77",
+    "dice": "3 of 118",
     "draw": "5 of 5"
    },
    "draws_per_law": 2000,
-   "seconds": 14.4
+   "seconds": 12.4
   },
   {
    "fault": "temperature-first",
@@ -230,11 +253,11 @@
    "caught_by": "draw.chain",
    "note": "226 impossible tokens drawn; the frequencies do not fit: chi-square 26.8 on 3 degrees of freedom, p = 6.41e-06",
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "draw": "7 of 18"
    },
    "draws_per_law": 2000,
-   "seconds": 60.1
+   "seconds": 58.3
   },
   {
    "fault": "drawn-top_k-plus-1",
@@ -244,11 +267,11 @@
    "caught_by": "draw.top_k-3",
    "note": "1354 impossible tokens drawn; the frequencies do not fit: chi-square 185.9 on 2 degrees of freedom, p = 4.24e-41",
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "draw": "5 of 39"
    },
    "draws_per_law": 10000,
-   "seconds": 157.4
+   "seconds": 156.6
   },
   {
    "fault": "drawn-temperature-0.72",
@@ -258,22 +281,22 @@
    "caught_by": null,
    "note": null,
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "draw": "5 of 64",
     "walk": "0 of 22",
-    "mirror": "0 of 982",
-    "actor": "0 of 352",
-    "state": "0 of 11",
+    "mirror": "0 of 989",
+    "actor": "0 of 378",
+    "state": "0 of 15",
     "hybrid": "0 of 231",
     "moe": "0 of 165",
     "moedraw": "0 of 2016",
     "window": "0 of 257",
     "adapter": "0 of 126",
-    "schema": "0 of 171",
-    "api": "0 of 13"
+    "schema": "0 of 175",
+    "api": "0 of 25"
    },
    "draws_per_law": 10000,
-   "seconds": 635.9
+   "seconds": 490.5
   },
   {
    "fault": "drawn-temperature-0.8",
@@ -283,11 +306,11 @@
    "caught_by": "draw.temperature-0.7",
    "note": "the frequencies do not fit: chi-square 155.3 on 9 degrees of freedom, p = 7.13e-29",
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "draw": "5 of 29"
    },
    "draws_per_law": 10000,
-   "seconds": 157.3
+   "seconds": 158.7
   },
   {
    "fault": "drawn-tail-short",
@@ -297,12 +320,12 @@
    "caught_by": "walk.drawn",
    "note": "after face 1 the frequencies do not fit: p = 4.88e-16",
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "draw": "14 of 64",
     "walk": "5 of 6"
    },
    "draws_per_law": 10000,
-   "seconds": 281.2
+   "seconds": 472.2
   },
   {
    "fault": "drawn-in-pairs",
@@ -312,11 +335,11 @@
    "caught_by": "draw.plain",
    "note": "neighbouring draws are not independent: p = 0",
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "draw": "5 of 24"
    },
    "draws_per_law": 10000,
-   "seconds": 107.7
+   "seconds": 127.4
   },
   {
    "fault": "drawn-floor-token",
@@ -326,11 +349,11 @@
    "caught_by": "draw.plain",
    "note": "too many very rare tokens: p = 1.29e-09",
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "draw": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 24.3
+   "seconds": 38.0
   },
   {
    "fault": "logprob-off-1e-3",
@@ -353,10 +376,10 @@
    "caught_by": "dice.stated.plain",
    "note": "'0': 0.300010012, the law says 0.300000004",
    "messages_changed": {
-    "dice": "1 of 6"
+    "dice": "1 of 7"
    },
    "draws_per_law": 2000,
-   "seconds": 0.2
+   "seconds": 0.4
   },
   {
    "fault": "not-renormalised",
@@ -366,10 +389,10 @@
    "caught_by": "dice.stated.top_k-1",
    "note": "'0': 0.3, the law says 1",
    "messages_changed": {
-    "dice": "1 of 12"
+    "dice": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 0.3
+   "seconds": 0.4
   },
   {
    "fault": "record-dropped",
@@ -382,7 +405,7 @@
     "dice": "1 of 1"
    },
    "draws_per_law": 2000,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "fault": "alternatives-one-short",
@@ -421,7 +444,7 @@
     "dice": "1 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 0.4
+   "seconds": 0.1
   },
   {
    "fault": "own-logprob-wrong",
@@ -460,7 +483,7 @@
     "dice": "1 of 1"
    },
    "draws_per_law": 2000,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "fault": "record-ids-alternatives",
@@ -473,7 +496,7 @@
     "dice": "1 of 1"
    },
    "draws_per_law": 2000,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "fault": "logprob-record-lost",
@@ -486,7 +509,7 @@
     "mirror": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 2.2
+   "seconds": 4.4
   },
   {
    "fault": "content-cut",
@@ -512,7 +535,7 @@
     "actor": "1 of 72"
    },
    "draws_per_law": 2000,
-   "seconds": 9.4
+   "seconds": 14.0
   },
   {
    "fault": "content-blank-lines",
@@ -525,7 +548,7 @@
     "actor": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 6.7
+   "seconds": 6.3
   },
   {
    "fault": "reasoning-padded",
@@ -538,7 +561,7 @@
     "actor": "1 of 72"
    },
    "draws_per_law": 2000,
-   "seconds": 10.1
+   "seconds": 11.8
   },
   {
    "fault": "reasoning-in-content",
@@ -551,7 +574,7 @@
     "actor": "1 of 72"
    },
    "draws_per_law": 2000,
-   "seconds": 11.9
+   "seconds": 11.2
   },
   {
    "fault": "reasoning-in-content-stream",
@@ -564,7 +587,7 @@
     "actor": "1 of 73"
    },
    "draws_per_law": 2000,
-   "seconds": 13.3
+   "seconds": 13.1
   },
   {
    "fault": "argument-lstrip",
@@ -577,7 +600,7 @@
     "actor": "3 of 44"
    },
    "draws_per_law": 2000,
-   "seconds": 10.2
+   "seconds": 9.4
   },
   {
    "fault": "argument-rstrip",
@@ -590,7 +613,7 @@
     "actor": "3 of 44"
    },
    "draws_per_law": 2000,
-   "seconds": 10.0
+   "seconds": 7.5
   },
   {
    "fault": "argument-escaped-twice",
@@ -603,7 +626,7 @@
     "actor": "3 of 44"
    },
    "draws_per_law": 2000,
-   "seconds": 7.6
+   "seconds": 11.5
   },
   {
    "fault": "argument-empty-dropped",
@@ -616,7 +639,7 @@
     "actor": "7 of 58"
    },
    "draws_per_law": 2000,
-   "seconds": 12.2
+   "seconds": 11.2
   },
   {
    "fault": "argument-bool-as-int",
@@ -629,7 +652,7 @@
     "actor": "4 of 50"
    },
    "draws_per_law": 2000,
-   "seconds": 9.4
+   "seconds": 12.1
   },
   {
    "fault": "argument-int-as-float",
@@ -642,7 +665,7 @@
     "actor": "4 of 50"
    },
    "draws_per_law": 2000,
-   "seconds": 9.0
+   "seconds": 17.1
   },
   {
    "fault": "argument-int-as-string",
@@ -668,7 +691,7 @@
     "actor": "1 of 64"
    },
    "draws_per_law": 2000,
-   "seconds": 9.2
+   "seconds": 13.7
   },
   {
    "fault": "tool-call-lost",
@@ -681,7 +704,7 @@
     "actor": "1 of 64"
    },
    "draws_per_law": 2000,
-   "seconds": 10.2
+   "seconds": 9.9
   },
   {
    "fault": "stop-string-kept",
@@ -694,7 +717,7 @@
     "actor": "1 of 80"
    },
    "draws_per_law": 2000,
-   "seconds": 10.0
+   "seconds": 11.6
   },
   {
    "fault": "delta-dropped",
@@ -707,7 +730,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 7.3
+   "seconds": 6.5
   },
   {
    "fault": "delta-doubled",
@@ -720,7 +743,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 8.2
+   "seconds": 8.3
   },
   {
    "fault": "delta-swapped",
@@ -733,7 +756,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 7.3
+   "seconds": 6.8
   },
   {
    "fault": "arguments-delta-dropped",
@@ -746,7 +769,7 @@
     "actor": "1 of 33"
    },
    "draws_per_law": 2000,
-   "seconds": 8.7
+   "seconds": 6.6
   },
   {
    "fault": "native-delta-dropped",
@@ -756,11 +779,11 @@
    "caught_by": "draw.stream",
    "note": "the two samples differ",
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "draw": "1 of 11"
    },
    "draws_per_law": 2000,
-   "seconds": 15.8
+   "seconds": 20.9
   },
   {
    "fault": "utf8-split",
@@ -773,7 +796,7 @@
     "actor": "1 of 19"
    },
    "draws_per_law": 2000,
-   "seconds": 9.0
+   "seconds": 8.1
   },
   {
    "fault": "stream-call-index",
@@ -786,7 +809,7 @@
     "actor": "1 of 65"
    },
    "draws_per_law": 2000,
-   "seconds": 9.7
+   "seconds": 13.0
   },
   {
    "fault": "stream-name-repeated",
@@ -799,7 +822,7 @@
     "actor": "1 of 33"
    },
    "draws_per_law": 2000,
-   "seconds": 7.1
+   "seconds": 13.4
   },
   {
    "fault": "stream-finish-missing",
@@ -812,7 +835,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 5.6
+   "seconds": 5.7
   },
   {
    "fault": "stream-finish-early",
@@ -825,7 +848,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 5.6
+   "seconds": 8.3
   },
   {
    "fault": "stream-not-streamed",
@@ -838,7 +861,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 6.0
+   "seconds": 6.2
   },
   {
    "fault": "stream-role-missing",
@@ -851,7 +874,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 5.9
+   "seconds": 7.2
   },
   {
    "fault": "stream-done-missing",
@@ -864,7 +887,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 7.2
+   "seconds": 6.6
   },
   {
    "fault": "stream-error-event",
@@ -903,7 +926,7 @@
     "mirror": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 2.8
+   "seconds": 2.1
   },
   {
    "fault": "total_tokens-plus-1",
@@ -916,7 +939,7 @@
     "mirror": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 2.0
+   "seconds": 3.2
   },
   {
    "fault": "cached_tokens-wrong",
@@ -929,7 +952,7 @@
     "actor": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 8.3
+   "seconds": 7.3
   },
   {
    "fault": "native-counts-plus-1",
@@ -939,10 +962,10 @@
    "caught_by": "dice.counts",
    "note": "the counts are wrong",
    "messages_changed": {
-    "dice": "2 of 4"
+    "dice": "2 of 5"
    },
    "draws_per_law": 2000,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "fault": "native-stop-type",
@@ -952,10 +975,10 @@
    "caught_by": "dice.counts",
    "note": "the counts are wrong",
    "messages_changed": {
-    "dice": "2 of 4"
+    "dice": "2 of 5"
    },
    "draws_per_law": 2000,
-   "seconds": 0.2
+   "seconds": 0.3
   },
   {
    "fault": "native-one-token-short",
@@ -965,7 +988,7 @@
    "caught_by": "dice.reported.completion",
    "note": "15 records for 16 tokens",
    "messages_changed": {
-    "dice": "1 of 3"
+    "dice": "1 of 4"
    },
    "draws_per_law": 2000,
    "seconds": 0.2
@@ -981,7 +1004,7 @@
     "actor": "31 of 84"
    },
    "draws_per_law": 2000,
-   "seconds": 9.3
+   "seconds": 14.2
   },
   {
    "fault": "choice-indexes-swapped",
@@ -991,11 +1014,11 @@
    "caught_by": "actor.n-choices",
    "note": "choice indexes [1, 0]",
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "actor": "1 of 130"
    },
    "draws_per_law": 2000,
-   "seconds": 13.7
+   "seconds": 14.2
   },
   {
    "fault": "choice-index-twice",
@@ -1005,11 +1028,11 @@
    "caught_by": "actor.n-choices",
    "note": "choice indexes [0, 0]",
    "messages_changed": {
-    "dice": "0 of 77",
+    "dice": "0 of 118",
     "actor": "1 of 130"
    },
    "draws_per_law": 2000,
-   "seconds": 13.3
+   "seconds": 16.6
   },
   {
    "fault": "choice-repeated",
@@ -1019,12 +1042,12 @@
    "caught_by": "draw.n-choices",
    "note": "the choices are identical",
    "messages_changed": {
-    "dice": "0 of 77",
-    "actor": "0 of 351",
+    "dice": "0 of 118",
+    "actor": "0 of 378",
     "draw": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 19.4
+   "seconds": 20.4
   },
   {
    "fault": "finish-tool_calls-as-stop",
@@ -1037,7 +1060,7 @@
     "actor": "1 of 32"
    },
    "draws_per_law": 2000,
-   "seconds": 9.6
+   "seconds": 9.7
   },
   {
    "fault": "finish-length-as-stop",
@@ -1050,7 +1073,7 @@
     "actor": "1 of 84"
    },
    "draws_per_law": 2000,
-   "seconds": 12.1
+   "seconds": 11.2
   },
   {
    "fault": "finish-stop-as-length",
@@ -1063,7 +1086,7 @@
     "actor": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 7.1
+   "seconds": 5.5
   },
   {
    "fault": "tool-ids-equal",
@@ -1076,7 +1099,7 @@
     "actor": "13 of 64"
    },
    "draws_per_law": 2000,
-   "seconds": 9.2
+   "seconds": 13.2
   },
   {
    "fault": "tool-ids-missing",
@@ -1089,7 +1112,7 @@
     "actor": "1 of 32"
    },
    "draws_per_law": 2000,
-   "seconds": 9.8
+   "seconds": 8.7
   },
   {
    "fault": "tool-type-missing",
@@ -1102,7 +1125,7 @@
     "actor": "1 of 32"
    },
    "draws_per_law": 2000,
-   "seconds": 7.2
+   "seconds": 9.8
   },
   {
    "fault": "replies-mixed-up",
@@ -1115,7 +1138,7 @@
     "mirror": "2 of 76"
    },
    "draws_per_law": 2000,
-   "seconds": 29.3
+   "seconds": 57.9
   },
   {
    "fault": "cache-one-token-stale",
@@ -1128,7 +1151,7 @@
     "mirror": "42 of 76"
    },
    "draws_per_law": 2000,
-   "seconds": 28.6
+   "seconds": 28.4
   },
   {
    "fault": "prompt-rstrip",
@@ -1141,7 +1164,7 @@
     "mirror": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 4.1
+   "seconds": 6.0
   },
   {
    "fault": "prompt-lstrip",
@@ -1154,7 +1177,7 @@
     "mirror": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 5.0
+   "seconds": 4.5
   },
   {
    "fault": "prompt-crlf",
@@ -1167,7 +1190,7 @@
     "mirror": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 4.3
+   "seconds": 5.1
   },
   {
    "fault": "prompt-nfd",
@@ -1180,7 +1203,7 @@
     "mirror": "1 of 6"
    },
    "draws_per_law": 2000,
-   "seconds": 3.2
+   "seconds": 2.9
   },
   {
    "fault": "prompt-tab-as-space",
@@ -1193,7 +1216,7 @@
     "mirror": "1 of 6"
    },
    "draws_per_law": 2000,
-   "seconds": 3.5
+   "seconds": 3.6
   },
   {
    "fault": "prompt-newline-added",
@@ -1219,7 +1242,7 @@
     "mirror": "1 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 2.0
+   "seconds": 1.6
   },
   {
    "fault": "prompt-first-turn-dropped",
@@ -1232,7 +1255,7 @@
     "mirror": "1 of 9"
    },
    "draws_per_law": 2000,
-   "seconds": 3.1
+   "seconds": 5.2
   },
   {
    "fault": "prompt-tool-results-dropped",
@@ -1245,7 +1268,7 @@
     "mirror": "1 of 21"
    },
    "draws_per_law": 2000,
-   "seconds": 10.4
+   "seconds": 8.4
   },
   {
    "fault": "prompt-history-reasoning-dropped",
@@ -1258,7 +1281,7 @@
     "mirror": "1 of 24"
    },
    "draws_per_law": 2000,
-   "seconds": 8.7
+   "seconds": 11.6
   },
   {
    "fault": "prompt-no-generation-prompt",
@@ -1271,7 +1294,7 @@
     "mirror": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 2.2
+   "seconds": 4.1
   },
   {
    "fault": "tools-keys-sorted",
@@ -1297,7 +1320,7 @@
     "mirror": "1 of 18"
    },
    "draws_per_law": 2000,
-   "seconds": 5.6
+   "seconds": 8.7
   },
   {
    "fault": "tools-ascii-escaped",
@@ -1310,7 +1333,7 @@
     "mirror": "1 of 18"
    },
    "draws_per_law": 2000,
-   "seconds": 7.2
+   "seconds": 6.3
   },
   {
    "fault": "tools-second-dropped",
@@ -1323,7 +1346,7 @@
     "mirror": "1 of 109"
    },
    "draws_per_law": 2000,
-   "seconds": 19.5
+   "seconds": 22.6
   },
   {
    "fault": "text-prompt-bos",
@@ -1336,7 +1359,7 @@
     "actor": "2 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 7.4
+   "seconds": 6.5
   },
   {
    "fault": "token-prompt-first-lost",
@@ -1349,7 +1372,7 @@
     "mirror": "48 of 76"
    },
    "draws_per_law": 2000,
-   "seconds": 39.8
+   "seconds": 39.3
   },
   {
    "fault": "stream-usage-wrong",
@@ -1362,7 +1385,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 7.2
+   "seconds": 6.8
   },
   {
    "fault": "stream-logprobs-lost",
@@ -1375,7 +1398,7 @@
     "actor": "43 of 315"
    },
    "draws_per_law": 2000,
-   "seconds": 17.1
+   "seconds": 26.4
   },
   {
    "fault": "later-logprobs-wrong",
@@ -1409,12 +1432,12 @@
    "what": "the engine runs three experts per token instead of two",
    "result": "caught",
    "caught_by": "moe.routing.after-2",
-   "note": "24-token prompt: record 0, after-2: '2': 0.22587691, designed 0.247434928; '9': 0.198902287, designed 0.202048505; '6': 0.191221062, designed 0.17494342; 700-token prompt: record 0, after-2: '2': 0.22",
+   "note": "24-token prompt: record 0, after-2: '2': 0.22587691, designed 0.247434928; '9': 0.198902334, designed 0.202048505; '6': 0.191221062, designed 0.17494342; 700-token prompt: record 0, after-2: '2': 0.22",
    "messages_changed": {
     "moe": "1 of 6"
    },
    "draws_per_law": 2000,
-   "seconds": 1.8
+   "seconds": 2.0
   },
   {
    "fault": "experts-of-token-before",
@@ -1427,7 +1450,7 @@
     "moe": "2 of 2"
    },
    "draws_per_law": 2000,
-   "seconds": 2.0
+   "seconds": 2.2
   },
   {
    "fault": "experts-long-prompt",
@@ -1453,7 +1476,7 @@
     "moe": "11 of 33"
    },
    "draws_per_law": 2000,
-   "seconds": 5.0
+   "seconds": 6.7
   },
   {
    "fault": "experts-drawn-late",
@@ -1466,7 +1489,7 @@
     "moedraw": "16 of 2016"
    },
    "draws_per_law": 2000,
-   "seconds": 48.8
+   "seconds": 55.5
   },
   {
    "fault": "window-31",
@@ -1479,7 +1502,7 @@
     "window": "1 of 1"
    },
    "draws_per_law": 2000,
-   "seconds": 3.3
+   "seconds": 3.6
   },
   {
    "fault": "window-33",
@@ -1492,7 +1515,7 @@
     "window": "1 of 1"
    },
    "draws_per_law": 2000,
-   "seconds": 3.6
+   "seconds": 3.3
   },
   {
    "fault": "window-off",
@@ -1518,7 +1541,7 @@
     "window": "1 of 121"
    },
    "draws_per_law": 2000,
-   "seconds": 31.6
+   "seconds": 30.0
   },
   {
    "fault": "window-cache-stale",
@@ -1531,7 +1554,7 @@
     "window": "3 of 11"
    },
    "draws_per_law": 2000,
-   "seconds": 7.8
+   "seconds": 6.8
   },
   {
    "fault": "hybrid-cache-stale",
@@ -1544,7 +1567,7 @@
     "hybrid": "1 of 15"
    },
    "draws_per_law": 2000,
-   "seconds": 10.2
+   "seconds": 13.8
   },
   {
    "fault": "hybrid-state-left-over",
@@ -1557,7 +1580,7 @@
     "hybrid": "4 of 7"
    },
    "draws_per_law": 2000,
-   "seconds": 10.9
+   "seconds": 11.2
   },
   {
    "fault": "restore-stale",
@@ -1570,7 +1593,7 @@
     "state": "1 of 5"
    },
    "draws_per_law": 2000,
-   "seconds": 2.7
+   "seconds": 4.0
   },
   {
    "fault": "shift-one-wrong",
@@ -1583,7 +1606,7 @@
     "hybrid": "1 of 103"
    },
    "draws_per_law": 2000,
-   "seconds": 39.3
+   "seconds": 70.6
   },
   {
    "fault": "draft-refused-kept",
@@ -1596,7 +1619,7 @@
     "state": "1 of 6"
    },
    "draws_per_law": 2000,
-   "seconds": 37.8
+   "seconds": 39.2
   },
   {
    "fault": "lora-request-ignored",
@@ -1609,7 +1632,7 @@
     "adapter": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 64.5
+   "seconds": 86.1
   },
   {
    "fault": "lora-chat-ignored",
@@ -1622,7 +1645,7 @@
     "adapter": "1 of 17"
    },
    "draws_per_law": 2000,
-   "seconds": 58.1
+   "seconds": 77.2
   },
   {
    "fault": "lora-drawn-without",
@@ -1635,7 +1658,7 @@
     "adapter": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 72.3
+   "seconds": 91.3
   },
   {
    "fault": "lora-scale-1.02",
@@ -1648,7 +1671,7 @@
     "adapter": "1 of 10"
    },
    "draws_per_law": 2000,
-   "seconds": 56.5
+   "seconds": 56.3
   },
   {
    "fault": "lora-ids-swapped",
@@ -1661,7 +1684,7 @@
     "adapter": "1 of 10"
    },
    "draws_per_law": 2000,
-   "seconds": 70.2
+   "seconds": 69.9
   },
   {
    "fault": "lora-unlisted-on",
@@ -1674,7 +1697,7 @@
     "adapter": "1 of 14"
    },
    "draws_per_law": 2000,
-   "seconds": 92.9
+   "seconds": 71.8
   },
   {
    "fault": "lora-post-first-only",
@@ -1687,7 +1710,7 @@
     "adapter": "1 of 10"
    },
    "draws_per_law": 2000,
-   "seconds": 56.5
+   "seconds": 43.5
   },
   {
    "fault": "lora-cache-stale",
@@ -1700,7 +1723,7 @@
     "adapter": "3 of 22"
    },
    "draws_per_law": 2000,
-   "seconds": 67.1
+   "seconds": 85.6
   },
   {
    "fault": "lora-scaled-as-1",
@@ -1713,7 +1736,7 @@
     "adapter": "1 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 18.5
+   "seconds": 19.6
   },
   {
    "fault": "control-sign",
@@ -1726,7 +1749,7 @@
     "adapter": "1 of 125"
    },
    "draws_per_law": 2000,
-   "seconds": 64.4
+   "seconds": 96.3
   },
   {
    "fault": "control-range-ignored",
@@ -1739,7 +1762,7 @@
     "adapter": "1 of 126"
    },
    "draws_per_law": 2000,
-   "seconds": 83.0
+   "seconds": 121.8
   },
   {
    "fault": "schema-maximum-plus-1",
@@ -1747,12 +1770,12 @@
    "what": "a schema's maximum is applied one too high",
    "result": "caught",
    "caught_by": "schema.stated.integer-maximum",
-   "note": "'42', step 6: '<end>' has 0.3291, the law says 0.3614; '42', step 6: '3' has 0.0895, the law says 0.0000; '42', step 6: '1' has 0.1789, the law says 0.1965",
+   "note": "'42', step 6: '<end>' has 0.3291, the law says 0.3614; '42', step 6: '0' has 0.2684, the law says 0.2947; '42', step 6: '3' has 0.0895, the law says 0.0000",
    "messages_changed": {
     "schema": "3 of 42"
    },
    "draws_per_law": 2000,
-   "seconds": 2.8
+   "seconds": 2.9
   },
   {
    "fault": "grammar-ignored",
@@ -1760,12 +1783,12 @@
    "what": "a request's grammar is ignored",
    "result": "caught",
    "caught_by": "schema.stated.range-and-set",
-   "note": "'ZZZZZZZZ', step 1: 'Z' has 1.0000, the law says 0.0000; 'ZZZZZZZZ', step 1: '6' has 0.0000, the law says 0.1316; 'ZZZZZZZZ', step 1: '2' has 0.0000, the law says 0.3947",
+   "note": "'ZZZZZZZZ', step 1: '3' has 0.0000, the law says 0.2632; 'ZZZZZZZZ', step 1: '4' has 0.0000, the law says 0.2105; 'ZZZZZZZZ', step 1: '2' has 0.0000, the law says 0.3947",
    "messages_changed": {
     "schema": "3 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 0.3
+   "seconds": 0.4
   },
   {
    "fault": "n_keep-minus-1",
@@ -1778,7 +1801,7 @@
     "state": "1 of 9"
    },
    "draws_per_law": 2000,
-   "seconds": 23.4
+   "seconds": 38.7
   },
   {
    "fault": "messages-sampling-dropped",
@@ -1791,7 +1814,7 @@
     "api": "4 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 2.2
+   "seconds": 2.7
   },
   {
    "fault": "responses-instructions-dropped",

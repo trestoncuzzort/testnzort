@@ -33,8 +33,9 @@ DRAWN = ("draw", "moedraw", "adapter")                   # the groups that spend
 # what a run covers: tokens drawn per sampling law, the groups left out, and whether the 255-layer mirror and the checks in LONG run.
 # The groups `schema` (about 30 s) and `api` (about 10 s) run in every mode; they draw next to nothing.
 MODES = {"quick": (2000, DRAWN, False), "default": (2000, (), True), "full": (10000, (), True)}
-# measured on GitHub's runners, which have 3 or 4 processors, on 2026-12-27
-MINUTES = {"quick": "2 to 7 minutes", "default": "3 to 8 minutes", "full": "8 to 16 minutes"}
+# the checks alone, on GitHub's Linux x64, Linux arm64, Windows and macOS runners, which have 3 or 4 processors, 2026-12-27:
+# selftest.yml run 52126975083 (all three), 52146740014 and 52147765918 (default)
+MINUTES = {"quick": "2 to 6 minutes", "default": "3 to 10 minutes", "full": "6 to 16 minutes"}
 GROUP_NAMES = {"draw": "drawn tokens under each sampler", "moedraw": "drawn tokens of the mixture-of-experts model", "adapter": "LoRA adapters and control vectors"}
 
 
@@ -248,7 +249,7 @@ def cmd_selftest(args):
     jobs = args.jobs or max(1, min(8, usable_cores() // 2))
     mode = "quick" if args.quick else "full" if args.full else "default"
     draws, without, deep = MODES[mode]
-    print(f"Running the checks ({mode}); on 3 or 4 processors this takes {MINUTES[mode]}", flush=True)
+    print(f"Running the checks ({mode}); this took {MINUTES[mode]} on GitHub's runners with 3 or 4 processors", flush=True)
     run = PlainRun(fam, manifest, models, server, os.path.join(home, "logs"), width=jobs, draws=draws, deep=deep)
     receipt = run_all(run, tuple(g for g in INSTRUMENTS_OF if g not in without), jobs=jobs)
     receipt["mode"] = mode
@@ -266,7 +267,7 @@ def register(sub):
     t.add_argument("--llama-server", metavar="PATH", help=f"test this llama-server instead of llama.cpp's release build {TAG}")
     much = t.add_mutually_exclusive_group()
     much.add_argument("--quick", action="store_true",
-                      help=f"leave out the checks on drawn tokens, on adapters and on the 255-layer model, and three long tables ({MINUTES['quick']} on 3 or 4 processors)")
+                      help=f"leave out the checks on drawn tokens, on adapters and on the 255-layer model, and three long tables ({MINUTES['quick']} on GitHub's runners with 3 or 4 processors, one run on each system)")
     much.add_argument("--full", action="store_true",
                       help=f"every check, with {MODES['full'][0]:,} drawn tokens for each sampling law ({MINUTES['full']}); "
                            f"the default is every check with {MODES['default'][0]:,} ({MINUTES['default']})")

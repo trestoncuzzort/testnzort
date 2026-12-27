@@ -8,7 +8,7 @@ has to save, restore, copy and clear them with everything else. The other instru
              published LFM2.5-1.2B, that together carry a token 255 places. Token u of the context, once the prompt has
              ended, is the read-back of token u - 256. Where there is no such token it is one fixed token, the blank.
 
-See docs/drafts/hybrid.md for the construction and its arithmetic.
+See docs/instruments.md for the construction and its arithmetic.
 """
 from __future__ import annotations
 

@@ -12,7 +12,7 @@ instrument the result of that update can be worked out on paper, for any scale a
 A control vector is added to the stream after a layer. ``set_bits`` makes the actor read back every token with chosen
 bits of its id set, or cleared at scale -1.
 
-See docs/drafts/adapters.md for the arithmetic.
+See docs/instruments.md for the arithmetic.
 """
 from __future__ import annotations
 
