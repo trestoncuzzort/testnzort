@@ -9,8 +9,12 @@ with it and the same check passes without it; the rest of the suite is then not 
 names are run first, then the others, so a fault is called missed only when every group accepted it. The two checks on
 the 255-layer mirror are not part of this test.
 
-With --known FILE the listed failures of the build are looked past from the start. Without it each one is found again, by a
-second run of its check without the fault, and its group then starts over.
+With --known FILE the listed failures of the build are looked past from the start. Any other check that fails on an engine
+nothing was done to ends the run with exit code 1: either the suite calls a healthy engine wrong, or the list lacks a
+failure. That is so when the check fails again without the fault, and also when the fault had changed no message of its group,
+whatever the second run says. Both notes are printed and kept in the table, under "unlisted".
+Without --known each failure of the build is found again in this way and looked past, and its group then starts over; both
+notes are kept here too. --merge ends with exit code 1 when a part has an unlisted failure or a fault was not run.
 """
 from __future__ import annotations
 
@@ -85,11 +89,16 @@ class MutantRun(Run):
             raise Caught(cid)
 
 
-def write(path: str, engine: str, excused: dict, rows: list):
+def write(path: str, engine: str, excused: dict, rows: list, unlisted: list = ()):
     with open(path, "w") as f:
-        json.dump({"engine": engine, "failing_without_fault": excused, "caught": sum(r["result"] == "caught" for r in rows),
+        json.dump({"engine": engine, "failing_without_fault": excused, **({"unlisted": list(unlisted)} if unlisted else {}), "caught": sum(r["result"] == "caught" for r in rows),
                    "missed": sum(r["result"] == "missed" for r in rows), "broken": sum(r["result"] == "broken" for r in rows), "faults": rows}, f, indent=1, ensure_ascii=False)
         f.write("\n")
+
+
+def said(u: dict) -> str:
+    return (f"{u['check']} fails on an engine nothing was done to, and is not in the list of known failures (met with {u['fault']}, "
+            f"which had changed {u['messages_changed']} messages of the group)\n  first:            {u['first']}\n  without the fault: {u['again']}")
 
 
 def main():
@@ -110,14 +119,22 @@ def main():
             with open(x) as f:
                 parts.append(json.load(f))
         rows = sorted({r["fault"]: r for x in parts for r in x["faults"]}.values(), key=lambda r: order[r["fault"]])
-        write(a.out, parts[0]["engine"], {k: v for x in parts for k, v in x["failing_without_fault"].items()}, rows)
+        unlisted = [u for x in parts for u in x.get("unlisted", [])]
+        write(a.out, parts[0]["engine"], {k: v for x in parts for k, v in x["failing_without_fault"].items()}, rows, unlisted)
         print(f"{len(rows)} faults: {sum(r['result'] == 'caught' for r in rows)} caught, missed: {[r['fault'] for r in rows if r['result'] == 'missed']}, broken: {[r['fault'] for r in rows if r['result'] == 'broken']}")
+        left = [f for f in order if f not in {r["fault"] for r in rows}]
+        if left:
+            print(f"not run: {left}")
+        for u in unlisted:
+            print(said(u))
+        if left or any(u["stopped"] for u in unlisted):
+            sys.exit(1)
         return
     i, n = (int(x) for x in a.shard.split("/"))
     todo = [f for f in FAULTS if not a.fault or f.name in a.fault][i - 1::n]
     lab = Lab(a.llama_server, models=a.models, work=os.path.join(a.work, str(i)))
     servers = {k: lab.server(k, slots=4) for k in ("dice", "walk", "actor")}
-    proxies, rows = {}, []
+    proxies, rows, unlisted = {}, [], []
     broken: list[str] = []                            # hooks of the present fault that raised
     excused = {k: e["why"] for k, e in load_known(a.known, lab.fam.name).items()}      # checks that fail without any fault too
 
@@ -153,9 +170,16 @@ def main():
                     control = run_group(group, None, draws, only=found[1])[1]
                     if not control:
                         raise RuntimeError(f"{f.name}: the control run of {found[1]} checked nothing, so {hit} proves nothing")
-                    clean = control.get(hit, {"verdict": "absent"})      # absent: an error took the place of the check's own results
-                    if clean["verdict"] not in ("fail", "error"):         # "info": right, but the engine never did what the check is for
+                    clean = control.get(hit, {"verdict": "absent", "note": ""})      # absent: an error took the place of the check's own results
+                    again = clean["verdict"] in ("fail", "error")         # "info": right, but the engine never did what the check is for
+                    if broken or changed and not again:
                         break
+                    unlisted.append({"check": hit, "fault": f.name, "messages_changed": f"{changed} of {seen}", "first": got[hit]["note"],
+                                     "again": clean["note"] if again else f"({clean['verdict']}) {clean['note']}".strip(), "stopped": bool(a.known) or not again})
+                    if unlisted[-1]["stopped"]:
+                        write(a.out, lab.version(), excused, rows, unlisted)
+                        sys.exit(said(unlisted[-1]))
+                    print(said(unlisted[-1]), flush=True)
                     excused[hit] = clean["note"]              # it fails anyway: look past it
                 row["messages_changed"][group] = f"{changed} of {seen}"
                 if broken:                                    # the proxy failed to plant the fault: neither caught nor missed
@@ -167,7 +191,7 @@ def main():
             row["seconds"] = round(time.time() - t0, 1)
             rows.append(row)
             print(f"{row['result']:7} {f.name:34} {row['seconds']:6} s  {row['caught_by'] or row['messages_changed']}", flush=True)
-            write(a.out, lab.version(), excused, rows)
+            write(a.out, lab.version(), excused, rows, unlisted)
     finally:
         for k, s in servers.items():
             if k in proxies:

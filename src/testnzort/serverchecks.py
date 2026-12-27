@@ -485,27 +485,6 @@ def actor_more(run):
             run.judge("actor.markers-and-text", titles["markers-and-text"], [f"content {v['content']!r}" for v in views if v["content"].strip() != "Hi."],
                       expected="Hi.", observed=[S._comparable(v) for v in views], request=req)
 
-        def cache_counts():
-            """`cache_n` is how many of the prompt's tokens were taken from the slot's last prompt: the common beginning, less one
-            token for an identical prompt, because one has to be evaluated. `prompt_n` is the rest."""
-            digits = [fam.encode(ch)[0] for ch in C.DIGITS]
-            first = [digits[i * i % 10] for i in range(300)]
-            other = [digits[(i * i + 1) % 10] for i in range(300)]
-            bad, seen, before = [], {}, None
-            for name, prompt in (("new", first), ("identical", first), ("longer", first + other[:40]), ("a beginning of it", first[:280]),
-                                 ("another end", first[:270] + other[270:]), ("nothing in common", other)):
-                same = 0 if before is None else next((i for i, (a, b) in enumerate(zip(before, prompt)) if a != b), min(len(before), len(prompt)))
-                r = srv.completion(prompt, n_predict=8, temperature=0.0, return_tokens=True, cache_prompt=before is not None, id_slot=0)
-                got, want = (r["timings"]["cache_n"], r["timings"]["prompt_n"]), min(same, len(prompt) - 1)
-                seen[name] = got
-                if got != (want, len(prompt) - want):
-                    bad.append(f"{name}: {got[0]} from the cache and {got[1]} evaluated, not {want} and {len(prompt) - want}")
-                if r["tokens"] != I.mirror_expect(prompt, 8, actor.period, actor.cycle):
-                    bad.append(f"{name}: the reply is wrong")
-                before = prompt
-            run.judge("actor.cache-counts", "cache_n is the common beginning with the slot's last prompt, prompt_n is the rest", bad, expected="six prompts in a row", observed=seen,
-                      request={"prompts": "see cache_counts in serverchecks.py"})
-
         def chat_ids(case) -> tuple:
             """The other checks of this case ask /completion whether the model wrote the script. With tools, the chat endpoint
             puts a grammar over the reply, which can refuse a token; so the ids are read there too."""
@@ -526,7 +505,6 @@ def actor_more(run):
                                         ("actor.stop.absent", "a reply without its stop string is whole at the token limit", "one two three STOP", "XYZ", False)):
             run.attempt(cid, t, lambda a=(cid, t, text, [stop], end): desk.cut_check(*a))
         run.attempt("actor.markers", "markers of the format", markers)
-        run.attempt("actor.cache-counts", "tokens from the cache", cache_counts)
         t = "logprobs with top_logprobs 1: a record per token, each with one alternative"
 
         def records():
@@ -546,6 +524,40 @@ def actor_more(run):
                     else:
                         run.judge(cid, title, bad, **shown)
                 run.attempt(f"actor.{case['id']}.chat-ids", "token ids of the chat endpoint", told)
+
+    run.attempt("actor.cache-counts", "tokens from the cache", lambda: cache_counts(run))      # after the block: it has an engine of its own
+
+
+def cache_counts(run):
+    """`cache_n` is how many of a prompt's tokens were taken from what the slot holds: their common beginning, less one token
+    when that is the whole prompt, because one has to be evaluated. `prompt_n` is the rest.
+
+    What a slot holds is its last prompt and the reply to it only while the server has no prompt cache in memory. With one
+    (--cache-ram, on by default) it may first put an earlier state into the slot, also under `id_slot`, and `cache_n` then
+    depends on everything the process was asked before. So this check has an engine of its own, without that cache."""
+    cid, title = "actor.cache-counts", "cache_n is the common beginning with what the slot holds, prompt_n is the rest"
+    if run.url:
+        run.record(cid, title, S.INFO, note="not run: it needs a server started with --cache-ram 0, and this one was started by someone else")
+        return
+    fam, actor = run.fam, Actor(run.fam, run.manifest)
+    digits = [fam.encode(ch)[0] for ch in C.DIGITS]
+    first = [digits[i * i % 10] for i in range(300)]
+    other = [digits[(i * i + 1) % 10] for i in range(300)]
+    bad, seen, held = [], {}, []
+    with run.server("actor", slots=1, ctx=4096, args=("--cache-ram", "0"), tag="-cache-counts") as srv:
+        for name, prompt in (("new", first), ("identical", first), ("longer", first + other[:40]), ("a beginning of it", first[:280]),
+                             ("another end", first[:270] + other[270:]), ("nothing in common", other)):
+            same = next((i for i, (a, b) in enumerate(zip(held, prompt)) if a != b), min(len(held), len(prompt)))
+            r = srv.completion(prompt, n_predict=8, temperature=0.0, return_tokens=True, cache_prompt=True, id_slot=0)
+            got, want = (r["timings"]["cache_n"], r["timings"]["prompt_n"]), min(same, len(prompt) - 1)
+            seen[name] = got
+            if got != (want, len(prompt) - want):
+                bad.append(f"{name}: {got[0]} from the cache and {got[1]} evaluated, not {want} and {len(prompt) - want}")
+            reply = I.mirror_expect(prompt, 8, actor.period, actor.cycle)
+            if r["tokens"] != reply:
+                bad.append(f"{name}: the reply is wrong")
+            held = prompt + reply[:-1]                      # the last token of a reply is not evaluated
+    run.judge(cid, title, bad, expected="six prompts in a row", observed=seen, request={"prompts": "see cache_counts in serverchecks.py"})
 
 
 # ---- schema: what a grammar or a JSON Schema lets through ---------------------------------------------------------

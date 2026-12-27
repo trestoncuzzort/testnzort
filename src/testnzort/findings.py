@@ -198,7 +198,7 @@ def actor(run):
 def state(run):
     """The README: `n_keep` is the number of tokens from the prompt to retain. llama-completion limits it to the prompt."""
     cid, title, n = "state.n-keep.more", "a context shift with n_keep 100 keeps 10 tokens of a prompt of 10", 100
-    with run.server("dice", slots=1, ctx=A.SHIFT_CTX, args=("--context-shift",), tag="-findings") as srv:
+    with run.server("dice", slots=1, ctx=A.SHIFT_CTX, args=("--context-shift", "--cache-ram", "0"), tag="-findings") as srv:
 
         def more():
             start = A.shift_prompt(run)[1]

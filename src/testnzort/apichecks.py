@@ -158,8 +158,8 @@ def slot_after_shift(run, srv, n_keep: int, kept: int) -> tuple[int, int]:
     """(how many tokens the slot holds as expected, how many it should hold) after a reply that shifted the context once.
 
     Expected are the first `kept` tokens, a start token not counted, and the later half of the rest. What the slot holds is read
-    from `cache_n`: a prompt of exactly those tokens is found there from end to end. Each `n_keep` has a seed of its own, because
-    the server also keeps earlier prompts in memory and would find them there."""
+    from `cache_n`: a prompt of exactly those tokens is found there from end to end. The server must run with --cache-ram 0, or it
+    could take the tokens from an earlier prompt that it kept in memory, and the count would say nothing about the slot."""
     bos, start = shift_prompt(run)
     r = srv.completion(bos + start, n_predict=SHIFT_CTX, n_keep=n_keep, seed=n_keep, return_tokens=True)
     full = (bos + start + r["tokens"])[:-1]                                # the last token is not evaluated
@@ -171,7 +171,7 @@ def slot_after_shift(run, srv, n_keep: int, kept: int) -> tuple[int, int]:
 
 
 def state_more(run):
-    with run.server("dice", slots=1, ctx=SHIFT_CTX, args=("--context-shift",), tag="-keep") as srv:
+    with run.server("dice", slots=1, ctx=SHIFT_CTX, args=("--context-shift", "--cache-ram", "0"), tag="-keep") as srv:
 
         def keep(cid, title, n):
             found, whole = slot_after_shift(run, srv, n, n)

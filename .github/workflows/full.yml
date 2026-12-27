@@ -75,9 +75,17 @@ jobs:
         with:
           name: faults-${{ matrix.shard }}
           path: faults-*.json
+      - uses: actions/upload-artifact@v4
+        if: failure()            # a check failed on an engine nothing was done to: keep what the engines said
+        with:
+          name: logs-of-part-${{ matrix.shard }}
+          path: out/work-mutants/**/*.log
 
-  table:                     # one table of all planted faults, in the form of docs/planted-faults.json
+  # One table of all planted faults, in the form of docs/planted-faults.json. It is also made when a part has stopped: the step
+  # then prints both notes of each unlisted failure and the faults that were not run, and fails.
+  table:
     needs: faults
+    if: ${{ !cancelled() && inputs.what != 'families' }}
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
@@ -91,6 +99,7 @@ jobs:
           merge-multiple: true
       - run: python tools/run_mutants.py --merge faults-*.json --out planted-faults.json
       - uses: actions/upload-artifact@v4
+        if: always()
         with:
           name: planted-faults
           path: planted-faults.json
