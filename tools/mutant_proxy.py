@@ -31,7 +31,7 @@ CHAT, COMPLETION = "/v1/chat/completions", "/completion"
 @dataclass
 class Fault:
     name: str
-    area: str                       # sampling, probabilities, text, bookkeeping, stream, prompt, experts, window, state or adapter
+    area: str                       # sampling, probabilities, text, bookkeeping, stream, prompt, experts, window, state, adapter, schema or endpoints
     what: str
     groups: tuple = ("actor",)      # the groups that should notice; the others are run as well when these do not
     request: Callable | None = None
@@ -79,8 +79,11 @@ class Proxy:
                 else:
                     self.reply(*proxy.handle(self.path, body))
 
-        self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
-        self.httpd.daemon_threads = True
+        class Server(ThreadingHTTPServer):
+            request_queue_size = 128            # Python's 5 is too few for `moedraw`: connections were reset
+            daemon_threads = True
+
+        self.httpd = Server(("127.0.0.1", 0), Handler)
         self.base = f"http://127.0.0.1:{self.httpd.server_address[1]}"
         threading.Thread(target=self.httpd.serve_forever, daemon=True).start()
 
@@ -820,6 +823,18 @@ def _on_the_later_instruments(add):
         i = args.index("--control-vector-layer-range") if "--control-vector-layer-range" in args else None
         return args if i is None else args[:i] + args[i + 3:]
     add("control-range-ignored", "adapter", "--control-vector-layer-range is ignored", on=("actor",), arguments=no_range, **ada)
+
+    # what a grammar or a schema lets through, and the two endpoints that turn their requests into chat requests
+    def one_more(schema):
+        return {**schema, "maximum": schema["maximum"] + 1} if "maximum" in schema else schema
+
+    def without(path, *names):
+        return lambda p, b: {k: v for k, v in b.items() if k not in names} if p.startswith(path) else None
+    add("schema-maximum-plus-1", "schema", "a schema's maximum is applied one too high", ("schema",), request=param("json_schema", one_more))
+    add("grammar-ignored", "schema", "a request's grammar is ignored", ("schema",), request=without(COMPLETION, "grammar"))
+    add("n_keep-minus-1", "state", "a context shift keeps one token less than n_keep", ("state",), request=param("n_keep", lambda v: v - 1 if v > 0 else v))
+    add("messages-sampling-dropped", "endpoints", "/v1/messages ignores temperature and top_p", ("api",), request=without("/v1/messages", "temperature", "top_p"))
+    add("responses-instructions-dropped", "endpoints", "/v1/responses ignores the instructions", ("api",), request=without("/v1/responses", "instructions"))
 
 
 FAULTS = _faults()

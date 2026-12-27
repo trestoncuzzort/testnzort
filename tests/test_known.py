@@ -27,7 +27,8 @@ def test_the_list_names_real_groups_and_families():
         entries = {k: v for k, v in json.load(f).items() if not k.startswith("_")}
     for cid, e in entries.items():
         assert cid.split(".")[0] in GROUPS and e["why"] and e["observed"], cid
-        assert set(e.get("families", {})) <= FAMILIES - {"qwen3"}, cid
+        assert set(e.get("families", {})) <= FAMILIES, cid
+        assert e.get("families", {}).get("qwen3") is None, cid          # its text is `observed`
         assert all(t is None or t for t in e.get("families", {}).values()), cid
 
 
@@ -73,3 +74,12 @@ def test_a_caught_fault_names_the_check_that_caught_it(tmp_path):
         jobs = [ex.submit(outer, n) for n in range(4)]
     assert isinstance(jobs[1].exception(), Caught) and ran == [0, 1]
     assert run.where["hit"] == ("adapter.1.stated", "adapter.1")
+
+
+def test_the_fault_proxy_takes_many_connections_at_once():
+    from mutant_proxy import Proxy
+    proxy = Proxy("http://127.0.0.1:9")
+    try:
+        assert proxy.httpd.request_queue_size >= 64          # `moedraw` keeps 16 requests in flight and opens a connection for each
+    finally:
+        proxy.close()

@@ -1156,18 +1156,24 @@ def actor_checks(run: Run, cases=None):
             run.attempt("actor.n-choices", "n = 2", n_two)
 
 
-from . import moechecks  # noqa: E402  at the end, because it uses this module
+from . import apichecks, moechecks, serverchecks  # noqa: E402  at the end, because they use this module
 
 GROUPS = {"dice": dice_checks, "draw": draw_checks, "walk": walk_checks, "mirror": mirror_checks, "actor": actor_checks, "state": state_checks,
           "hybrid": hybrid_checks,
           "moe": lambda run: moechecks.moe_checks(run),
           "moedraw": lambda run: moechecks.moe_draw_checks(run),
           "window": window_checks,
-          "adapter": lambda run: adapter_checks.adapter_checks(run)}
-NATIVE_ONLY = ("walk", "state", "hybrid", "moe", "moedraw", "adapter")       # these need llama.cpp's own endpoints, or its command line
+          "adapter": lambda run: adapter_checks.adapter_checks(run),
+          "schema": lambda run: serverchecks.schema_checks(run),
+          "api": lambda run: apichecks.api_checks(run)}
+GROUPS |= {"dice": lambda run: (dice_checks(run), serverchecks.dice_more(run)),
+           "mirror": lambda run: (mirror_checks(run), serverchecks.mirror_more(run)),
+           "actor": lambda run: (actor_checks(run), serverchecks.actor_more(run)),
+           "state": lambda run: (state_checks(run), apichecks.state_more(run))}
+NATIVE_ONLY = ("walk", "state", "hybrid", "moe", "moedraw", "adapter", "schema", "api")       # these need llama.cpp's own endpoints, or its command line
 INSTRUMENTS_OF = {"dice": ("dice",), "draw": ("dice",), "walk": ("walk",), "mirror": ("mirror", "actor"), "actor": ("actor",),
                   "state": ("mirror", "actor", "walk", "dice"), "hybrid": ("hybrid",), "moe": ("moe",), "moedraw": ("moe",),
-                  "window": ("window",), "adapter": ("dice", "walk", "actor")}
+                  "window": ("window",), "adapter": ("dice", "walk", "actor"), "schema": ("dice", "actor"), "api": ("dice", "actor")}
 
 
 def _hardware() -> dict:

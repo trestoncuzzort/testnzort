@@ -8,6 +8,9 @@ with arguments of its own, or another instrument, gets one with a proxy in front
 with it and the same check passes without it; the rest of the suite is then not run for that fault. The groups a fault
 names are run first, then the others, so a fault is called missed only when every group accepted it. The two checks on
 the 255-layer mirror are not part of this test.
+
+With --known FILE the listed failures of the build are looked past from the start. Without it each one is found again, by a
+second run of its check without the fault, and its group then starts over.
 """
 from __future__ import annotations
 
@@ -22,6 +25,7 @@ sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
 
 from mutant_proxy import FAULTS, Proxy
 
+from testnzort.cli import load_known
 from testnzort.lab import Lab
 from testnzort.llamacpp import Endpoint
 from testnzort.suite import GROUPS, Run
@@ -95,6 +99,7 @@ def main():
     p.add_argument("--out", required=True, help="write the table here")
     p.add_argument("--work", default="out/work-mutants", help="folder for server logs")
     p.add_argument("--fault", action="append", help="run only this fault (repeatable)")
+    p.add_argument("--known", help="list of the failures this build is known for, such as known/llama.cpp-b13642.json")
     p.add_argument("--shard", default="1/1", help="i/n: run every n-th fault, starting at the i-th")
     p.add_argument("--merge", nargs="+", help="join the tables of several shards")
     a = p.parse_args()
@@ -114,7 +119,7 @@ def main():
     servers = {k: lab.server(k, slots=4) for k in ("dice", "walk", "actor")}
     proxies, rows = {}, []
     broken: list[str] = []                            # hooks of the present fault that raised
-    excused: dict[str, str] = {}                      # checks that fail without any fault too
+    excused = {k: e["why"] for k, e in load_known(a.known, lab.fam.name).items()}      # checks that fail without any fault too
 
     def run_group(group, fault, draws, only=None):
         """((the id of the first new failure, the check it belongs to) or None, all results, messages seen, changed)"""

@@ -143,7 +143,7 @@ def main(argv=None):
     r.add_argument("--weights", default="f32", choices=("f32", "f16"), help="precision the engine holds the weights in (default f32)")
     r.add_argument("--jobs", type=int, default=1, help="how many groups, and how many servers for the drawing checks, run at the same time (default 1); the engines never get more threads than there are cores")
     r.add_argument("--models", default="out", help="folder made by `testnzort build`")
-    r.add_argument("--only", help="comma-separated groups: dice, draw, walk, mirror, actor, state, hybrid, moe, moedraw, window, adapter (default: all)")
+    r.add_argument("--only", help="comma-separated groups: dice, draw, walk, mirror, actor, state, hybrid, moe, moedraw, window, adapter, schema, api (default: all)")
     r.add_argument("--draws", type=int, default=10000, help="tokens drawn per sampling law")
     r.add_argument("--receipt", help="write the full result as JSON here")
     r.add_argument("--work", help="folder for server logs")

@@ -28,8 +28,10 @@ RELEASES = {
 }
 MACHINES = {"x86_64": "x64", "amd64": "x64", "aarch64": "arm64", "arm64": "arm64"}
 DEEP = {"mirror.raw", "state.context-shift"}             # the checks that run the 255-layer mirror
+LONG = {"mirror.vocabulary", "actor.cuts", "schema.integer-bounds"}      # the longest of the others: 28 s of the 95 s that their module adds
 DRAWN = ("draw", "moedraw", "adapter")                   # the groups that spend their time drawing tokens
-# what a run covers: tokens drawn per sampling law, the groups left out, and whether the 255-layer mirror runs
+# what a run covers: tokens drawn per sampling law, the groups left out, and whether the 255-layer mirror and the checks in LONG run.
+# The groups `schema` (about 30 s) and `api` (about 10 s) run in every mode; they draw next to nothing.
 MODES = {"quick": (2000, DRAWN, False), "default": (2000, (), True), "full": (10000, (), True)}
 # measured on GitHub's runners, which have 3 or 4 processors, on 2026-12-27
 MINUTES = {"quick": "2 to 7 minutes", "default": "3 to 8 minutes", "full": "8 to 16 minutes"}
@@ -109,6 +111,7 @@ def known_file() -> str:
 
 
 LEFT_OUT = "left out: needs the 255-layer model"
+TOO_LONG = "left out: one of the three longest tables"
 
 
 def _half_seen(draws: int) -> int:
@@ -122,6 +125,8 @@ def coverage(receipt: dict) -> list[str]:
     draws, left = receipt["draws_per_law"], [GROUP_NAMES.get(g, g) for g in INSTRUMENTS_OF if g not in receipt["groups"]]
     if any(r["note"] == LEFT_OUT for r in receipt["results"]):
         left.append("the checks on the 255-layer model")
+    if any(r["note"] == TOO_LONG for r in receipt["results"]):
+        left.append("the whole vocabulary, the table of stop strings and the table of integer bounds")
     out = [f"  covered: {len(receipt['groups'])} of {len(INSTRUMENTS_OF)} groups of checks; where tokens are drawn, {draws:,} for each sampling law"]
     if left:
         out.append("  left out: " + "; ".join(left))
@@ -132,15 +137,15 @@ def coverage(receipt: dict) -> list[str]:
 
 
 class PlainRun(Run):
-    """A run that shows a count instead of a line per check, and can leave out the 255-layer mirror."""
+    """A run that shows a count instead of a line per check, and can leave out the 255-layer mirror and the longest tables."""
 
     def __init__(self, *a, deep: bool = True, **kw):
         super().__init__(*a, quiet=True, **kw)
         self.deep = deep
 
     def attempt(self, cid, title, fn):
-        if cid in DEEP and not self.deep:
-            self.record(cid, title, INFO, note=LEFT_OUT)
+        if cid in DEEP | LONG and not self.deep:
+            self.record(cid, title, INFO, note=LEFT_OUT if cid in DEEP else TOO_LONG)
             return
         super().attempt(cid, title, fn)
 
@@ -234,7 +239,7 @@ def register(sub):
     t.add_argument("--llama-server", metavar="PATH", help=f"test this llama-server instead of llama.cpp's release build {TAG}")
     much = t.add_mutually_exclusive_group()
     much.add_argument("--quick", action="store_true",
-                      help=f"leave out the checks on drawn tokens, on adapters and on the 255-layer model ({MINUTES['quick']} on 3 or 4 processors)")
+                      help=f"leave out the checks on drawn tokens, on adapters and on the 255-layer model, and three long tables ({MINUTES['quick']} on 3 or 4 processors)")
     much.add_argument("--full", action="store_true",
                       help=f"every check, with {MODES['full'][0]:,} drawn tokens for each sampling law ({MINUTES['full']}); "
                            f"the default is every check with {MODES['default'][0]:,} ({MINUTES['default']})")

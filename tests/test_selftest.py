@@ -73,6 +73,16 @@ def test_quick_leaves_out_only_the_deep_model(tmp_path):
     assert [c for d, c in ran if not d] == ["mirror.text"]
 
 
+def test_quick_leaves_out_the_longest_tables_and_says_so(tmp_path):
+    ran = []
+    for deep in (True, False):
+        run = T.PlainRun(None, {}, "", None, str(tmp_path), deep=deep)
+        for cid in sorted(T.LONG):
+            run.attempt(cid, "t", lambda c=cid, d=deep: ran.append((d, c)))
+    assert ran == [(True, c) for c in sorted(T.LONG)] and [r["note"] for r in run.results] == [T.TOO_LONG] * len(T.LONG)
+    assert "the whole vocabulary" in "\n".join(T.coverage({"results": run.results, "groups": list(T.INSTRUMENTS_OF), "draws_per_law": 2000}))
+
+
 def test_the_summary_says_what_was_covered():
     """The line follows the receipt, so it cannot claim more than what ran."""
     every = list(T.INSTRUMENTS_OF)
