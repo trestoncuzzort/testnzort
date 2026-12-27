@@ -9,7 +9,7 @@
 set -eu
 
 main() {
-  commit=0add912662d14bc4b1b92173ae09b1b23a601f75
+  commit=7dbed6984bd7b54203eac0bd5d4f9402bf06d3db
   uv_version=0.14.0
   installer_sha=1cf969be5fcc047c827961e3d01261692caa370a456a3c422cdb1e8baed247f3
   # the uv program itself in that release: Linux x64 and arm64 (glibc, musl), macOS arm64 and x64
