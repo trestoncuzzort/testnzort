@@ -10,7 +10,7 @@
 & {
   $ErrorActionPreference = 'Stop'
   $ProgressPreference = 'SilentlyContinue'          # the progress bar makes Windows PowerShell's downloads very slow
-  $commit = '7dbed6984bd7b54203eac0bd5d4f9402bf06d3db'
+  $commit = '17518aa0a231d23c5f251bcac7058b7332fe1231'
   $uvVersion = '0.14.0'
   $installerSha = 'e4ab7a4097f3b735d0b4bf472ef1887a25a383c5b244d966f090ac35530b1535'
   # the uv program itself in that release: x64, arm64
