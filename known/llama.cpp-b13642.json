@@ -129,6 +129,208 @@
   "why": "--lora-init-without-apply leaves the adapters at scale 1: https://github.com/ggml-org/llama.cpp/issues/28674 (closed as stale; fix proposed in pull request 28707, open)",
   "observed": "the frequencies do not fit"
  },
+ "dice.mirostat-1.second-step": {
+  "why": "mirostat measures a token's surprise after its cut instead of under the model's own distribution as the paper defines it, so the cut settles in another place; b7750 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "of 8 second steps are wrong, all explained by the surprise after the cut"
+ },
+ "dice.mirostat-2.second-step": {
+  "why": "mirostat 2.0 measures a token's surprise after its cut instead of under the model's own distribution as the paper defines it, so the cut settles in another place; b7750 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "of 8 second steps are wrong, all explained by the surprise after the cut"
+ },
+ "dice.mirostat-2.grammar": {
+  "why": "with a grammar, a draw that the grammar refuses still moves mirostat's cut, although that token is not part of the text; b7750 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "of 12 first cuts are wrong, all where a refused draw of '0' moves the cut"
+ },
+ "schema.pattern.quote": {
+  "why": "a quotation mark in a schema's `pattern` goes into the grammar as it is, without the escape that JSON needs inside a string; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the reply \\\"1\\\"2\\\" is not JSON"
+ },
+ "schema.pattern.backslash": {
+  "why": "a backslash in a schema's `pattern` goes into the grammar as it is, without the escape that JSON needs inside a string; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the reply \\\"1\\\\n\\\" is JSON for"
+ },
+ "schema.number.exponent-07": {
+  "why": "the grammar for a JSON number allows no exponent that begins with 0, though JSON does, so a model that writes 1e-07 is made to write another number; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the reply is 1e-0\"",
+  "families": {
+   "lfm2.5": "the reply is 1e-32\"",
+   "glm47": "the reply is 1e-37\"",
+   "gpt-oss": "the reply is 1e-16\""
+  }
+ },
+ "actor.number.exponent-07": {
+  "why": "the grammar for a JSON number allows no exponent that begins with 0, though JSON does, so a tool call's argument 1e-07 reaches the client as another number; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "1e-0}')]; stream",
+  "families": {
+   "lfm2.5": null,
+   "glm47": "1e-37}')]; stream",
+   "gpt-oss": "1e-16}')]; stream"
+  }
+ },
+ "actor.logprobs.top-0": {
+  "why": "the chat endpoint takes `top_logprobs: 0` as if `logprobs` were off, so `logprobs: true` gets no `logprobs` field and no records; b9704 is right, b9707 is wrong (pull request 24150 is one of the changes between them); not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "tokens, logprobs is missing; streamed: 0 records"
+ },
+ "state.n-keep.more": {
+  "why": "an n_keep above the prompt's length is not brought down to it, so a context shift also keeps the beginning of the reply; llama-completion does limit it; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the first 100 tokens were kept, 90 of them from the reply"
+ },
+ "actor.readme.tokens-cached": {
+  "why": "documentation: the README calls tokens_cached the prompt's tokens that could be re-used, the server gives the number of tokens in the slot; timings.cache_n has the re-used ones; the first build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the slot's own count: 40 of the prompt and 7 of the reply"
+ },
+ "api.messages.readme-defaults": {
+  "why": "documentation: the README gives /v1/messages a default temperature and top_p of 1.0 and 1.0, the server uses its own defaults, 0.8 and 0.95; the first build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the server uses 0.8 and 0.95",
+  "families": {
+   "gpt-oss": null
+  }
+ },
+ "api.chat.prefill-whole": {
+  "why": "the whole reply to a prefilled answer repeats the prefilled text although `echo` is off; the streamed one does not; b9198 is right, b9200 is wrong; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the reply is 'The answer is 42.'"
+ },
+ "api.messages.prefill-whole": {
+  "why": "the whole reply to a prefilled answer repeats the prefilled text although `echo` is off; the streamed one does not; b9198 is right, b9200 is wrong; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the reply is 'The answer is 42.'"
+ },
+ "api.messages.document": {
+  "why": "/v1/messages drops a document block without an error, so the model answers without the document; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "12 prompt tokens, fewer than 20",
+  "families": {
+   "qwen35": "14 prompt tokens, fewer than 22",
+   "nex-n2-mini": "13 prompt tokens, fewer than 21",
+   "lfm2.5": "12 prompt tokens, fewer than 18",
+   "glm47": "8 prompt tokens, fewer than 15",
+   "gpt-oss": "70 prompt tokens, fewer than 76",
+   "kimi-k2": "61 prompt tokens, fewer than 69"
+  }
+ },
+ "api.messages.schema": {
+  "why": "/v1/messages takes no notice of the schema in `output_config.format` and gives no error; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the reply is '00000000'",
+  "families": {
+   "lfm2.5": null,
+   "gpt-oss": null
+  }
+ },
+ "api.responses.instructions-null": {
+  "why": "`instructions: null` on /v1/responses becomes an empty system message, which also takes the place of a template's own system prompt; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "17 prompt tokens, not 12",
+  "families": {
+   "qwen35": "19 prompt tokens, not 14",
+   "nex-n2-mini": "18 prompt tokens, not 13",
+   "lfm2.5": null,
+   "glm47": "9 prompt tokens, not 8",
+   "gpt-oss": null,
+   "kimi-k2": "46 prompt tokens, not 61"
+  }
+ },
+ "api.responses.refusal": {
+  "why": "/v1/responses answers HTTP 400 when the history holds an assistant message with a refusal part, a type that OpenAI's API has; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "unsupported content[].type"
+ },
+ "api.responses.call-id": {
+  "why": "/v1/responses puts `call_` before the id that the model gave its tool call, so the next prompt shows the model an id it did not write; the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the id is ['call_functions.get_weather:0']",
+  "families": {
+   "qwen3": null,
+   "qwen35": null,
+   "qwen3-coder": null,
+   "nex-n2-mini": null,
+   "lfm2.5": null,
+   "glm47": null,
+   "gpt-oss": null
+  }
+ },
+ "actor.empty-message.plain": {
+  "why": "when nothing is left of a reply after the format's markers are taken off, the whole (not streamed) reply gives the markers as content; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "content '<think>\\\\n\\\\n</think>\\\\n\\\\n'",
+  "families": {
+   "qwen35": "content '\\\\n</think>\\\\n\\\\n'",
+   "qwen3-coder": null,
+   "nex-n2-mini": "content '</think>\\\\n\\\\n'",
+   "lfm2.5": "content '<think></think>'",
+   "glm47": "content '</think>'",
+   "gpt-oss": "content '<|channel|>final<|message|>'",
+   "kimi-k2": "content '<think></think>'"
+  }
+ },
+ "actor.stop.split-character": {
+  "why": "a stop string is missed when its last character, a space, lies in one token with the first bytes of a character that is not complete yet; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "whole: 'List:\\\\n- 🦙 llama', not 'List:'"
+ },
+ "actor.limit.held-text": {
+  "why": "text held back because a stop string might begin there is never sent when the stream ends at the token limit; b7681 has it too, the first bad build is not known; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "streamed: 'one two three', not 'one two three STOP'"
+ },
+ "mirror.tool-result.parts": {
+  "why": "GLM-4.7's template reads a tool result's text parts by a field the server does not give it, so the result is missing from the prompt; b10835 is right, b10837 is wrong (commit 5202104b5, pull request 28511); not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the result 12:30 is not in the prompt",
+  "families": {
+   "qwen3": null,
+   "qwen35": null,
+   "qwen3-coder": null,
+   "nex-n2-mini": null,
+   "lfm2.5": null,
+   "gpt-oss": null,
+   "kimi-k2": null
+  }
+ },
+ "mirror.prefill.empty": {
+  "why": "an empty last assistant message is dropped and no assistant turn is opened, so the prompt ends after the user's turn; since commit 39cf5d619 (pull request 23089), between b9198 (right) and b9200 (wrong); not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "the prompt does not open the assistant's turn"
+ },
+ "mirror.prefill.no-thinking": {
+  "why": "with thinking off, a prefilled answer in GLM-4.7's format gets a second, empty reasoning block before it; since commit 39cf5d619 (pull request 23089), between b9198 (right) and b9200 (wrong); not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "</think><think></think>The answer is",
+  "families": {
+   "qwen3": null,
+   "qwen35": null,
+   "qwen3-coder": null,
+   "nex-n2-mini": null,
+   "lfm2.5": null,
+   "gpt-oss": null,
+   "kimi-k2": null
+  }
+ },
+ "mirror.tool-schema.enum-null": {
+  "why": "gpt-oss's template joins the values of an enum, and llama.cpp's template engine cannot join null, so the request is refused with HTTP 500; b7755 is right, b7756 is wrong (commit c15395f73, pull request 18462); not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "join() can only join arrays of strings or numerics",
+  "families": {
+   "qwen3": null,
+   "qwen35": null,
+   "qwen3-coder": null,
+   "nex-n2-mini": null,
+   "lfm2.5": null,
+   "glm47": null,
+   "kimi-k2": null
+  }
+ },
+ "mirror.tool-schema.true": {
+  "why": "a tool parameter whose schema is `true` is refused with HTTP 500 in gpt-oss's format; b7755 refused it too, with HTTP 400; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "HTTP 500",
+  "families": {
+   "qwen3": null,
+   "qwen35": null,
+   "qwen3-coder": null,
+   "nex-n2-mini": null,
+   "lfm2.5": null,
+   "glm47": null,
+   "kimi-k2": null
+  }
+ },
+ "mirror.text.closing-s-tag": {
+  "why": "the text </s>, an ordinary vocabulary entry in this family, is taken for a control token wherever it appears in a prompt; b8109 is right, b8110 is wrong (commit 237958db3, pull request 18825); not reported to llama.cpp as of 2026-12-27 (docs/findings.md)",
+  "observed": "/tokenize gives [44047, 29, 813, 128247, 501]",
+  "families": {
+   "qwen35": null,
+   "nex-n2-mini": null,
+   "lfm2.5": null,
+   "glm47": null,
+   "gpt-oss": null
+  }
+ },
  "adapter.request-empty.stated": {
   "why": "an empty lora list in a request is treated as if the field were missing: https://github.com/ggml-org/llama.cpp/issues/28674 (closed as stale; fix proposed in pull request 28707, open)",
   "observed": "record 0: alternative '1': 0.2340"

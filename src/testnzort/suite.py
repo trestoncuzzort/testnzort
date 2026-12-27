@@ -1226,6 +1226,7 @@ def actor_checks(run: Run, cases=None):
 
 
 from . import apichecks, moechecks, serverchecks  # noqa: E402  at the end, because they use this module
+from . import findings  # noqa: E402
 
 GROUPS = {"dice": dice_checks, "draw": draw_checks, "walk": walk_checks, "mirror": mirror_checks, "actor": actor_checks, "state": state_checks,
           "hybrid": hybrid_checks,
@@ -1239,6 +1240,7 @@ GROUPS |= {"dice": lambda run: (dice_checks(run), serverchecks.dice_more(run)),
            "mirror": lambda run: (mirror_checks(run), serverchecks.mirror_more(run)),
            "actor": lambda run: (actor_checks(run), serverchecks.actor_more(run)),
            "state": lambda run: (state_checks(run), apichecks.state_more(run))}
+GROUPS |= {g: lambda run, g=g, first=GROUPS[g]: (first(run), findings.more(g, run)) for g in ("dice", "mirror", "actor", "state", "schema", "api")}
 NATIVE_ONLY = ("walk", "state", "hybrid", "moe", "moedraw", "adapter", "schema", "api")       # these need llama.cpp's own endpoints, or its command line
 INSTRUMENTS_OF = {"dice": ("dice",), "draw": ("dice",), "walk": ("walk",), "mirror": ("mirror", "actor"), "actor": ("actor",),
                   "state": ("mirror", "actor", "walk", "dice"), "hybrid": ("hybrid",), "moe": ("moe",), "moedraw": ("moe",),
