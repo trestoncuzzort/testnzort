@@ -149,6 +149,15 @@
    "check": "dice\\.reported"
   },
   {
+   "id": "lcp-short-list",
+   "engine": "llama-cpp-python",
+   "title": "one alternative more than was asked for",
+   "class": "defect",
+   "why": "Definition: OpenAI's API reference, `top_logprobs` is the maximum number of most likely tokens to return. The library cuts the list to that number and then adds the drawn token ([llama.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama.py#L1779-L1781)), so a drawn token that is not among them makes the list one longer. That is the definition of the older completions endpoint, `logprobs+1` entries; the chat endpoint takes the list over as it is ([llama_chat_format.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama_chat_format.py#L317-L324)). The probabilities are right. Not reported as of 2026-12-27; pull request [2484](https://github.com/abetlen/llama-cpp-python/pull/2484) mentions the added token in passing, not as a fault.",
+   "note": "3 alternatives, 2 were asked for",
+   "check": "dice\\.reported\\.short-list"
+  },
+  {
    "id": "mrs-grammar",
    "engine": "mistralrs",
    "title": "a grammar forbids the white space of the model's own tool-call format",

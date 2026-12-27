@@ -101,6 +101,17 @@ def usable_cores() -> int:
     return len(os.sched_getaffinity(0)) if hasattr(os, "sched_getaffinity") else os.cpu_count() or 1
 
 
+def complaints(bad: list[str], room: int = 600, longest: int = 2000) -> str:
+    """The note of a failed check. It ends after a whole complaint and counts the ones left out, because known/ and tools/engines_table.py
+    look for phrases in it, and a complaint cut in the middle can lose its phrase. The one that passes `room` is still written out."""
+    note, n = "", 0
+    while n < len(bad) and len(note) < room:
+        note, n = note + ("; " if n else "") + bad[n], n + 1
+    if len(note) > longest:
+        note = note[:longest] + " ..."
+    return note + (f"; {len(bad) - n} more not shown" if n < len(bad) else "")
+
+
 class Run:
     def __init__(self, fam, manifest: dict, models_dir: str, binary: str | None, work_dir: str, *, draws: int = 10000,
                  server_args: tuple = (), jinja: bool = True, quiet: bool = False, profile: str = "llama.cpp",
@@ -179,7 +190,7 @@ class Run:
         """Record a check that passes when `bad`, a list of what is wrong, is empty. `idle` says that the engine never did
         what the check is for, and why: nothing wrong is then information, not a pass."""
         bad = [bad] if isinstance(bad, str) and bad else list(bad or [])
-        self.record(cid, title, FAIL if bad else INFO if idle else PASS, note="; ".join(bad)[:600] or idle or note, **kw)
+        self.record(cid, title, FAIL if bad else INFO if idle else PASS, note=complaints(bad) or idle or note, **kw)
 
     def attempt(self, cid: str, title: str, fn):
         try:
@@ -1145,7 +1156,7 @@ def actor_checks(run: Run, cases=None):
 
             def verdict(cid_, title, bad, **kw):
                 if bad and case.get("advice"):                 # not settled by the format: report, do not judge
-                    run.record(cid_, title, INFO, note=(case["advice"] + ": " + "; ".join(bad))[:600], **kw)
+                    run.record(cid_, title, INFO, note=case["advice"] + ": " + complaints(bad), **kw)
                 else:
                     run.judge(cid_, title, bad, **kw)
 

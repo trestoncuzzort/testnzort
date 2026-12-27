@@ -24,8 +24,13 @@ HEADS = REPLY + (r"|no usage|streamed |usage |the reply has|prompt_tokens|comple
                  r"two tool calls|tool call type|the text came|record \d+: |\d+ records|the records|the stream|no delta|no finish_reason|text or tool calls|the frequencies|too many")
 
 
+LEFT_OUT = r"; (\d+) more not shown$"           # written by testnzort.suite.complaints
+OLD_LIMIT = 600                                 # receipts made before that function have notes cut at this length, in the middle of a word
+
+
 def parts(note: str) -> list[str]:
     """The separate complaints in a check's note. What a reply got wrong (text, reasoning, calls, finish) is one complaint."""
+    note = re.sub(LEFT_OUT, "", note)
     pieces = re.split(rf"; (?={HEADS})", note)
     reply = [p for p in pieces if re.match(REPLY, p)]
     return (["; ".join(reply)] if reply else []) + [p for p in pieces if not re.match(REPLY, p)]
@@ -33,13 +38,19 @@ def parts(note: str) -> list[str]:
 
 def causes_of(rules, engine, family, result) -> tuple[list[str], list[str]]:
     """(ids of the causes that explain this failure, complaints that none explains)"""
-    found, left = [], []
-    for part in parts(result["note"]):
+    found, left, explained = [], [], []
+    shape = lambda text: re.sub(r"\d+", "0", text)
+    pieces = parts(result["note"])
+    for part in pieces:
         rule = next((r for r in rules if r["engine"] == engine and family in r.get("families", [family]) and re.search(r.get("check", ""), result["id"])
                      and re.search(r["note"], part, re.S)), None)
         if rule is None:
-            left.append(part)
-        elif rule["id"] not in found:
+            # an old note's cut end: the beginning of a complaint that was explained before it, but for the numbers
+            if not (len(result["note"]) == OLD_LIMIT and part is pieces[-1] and any(e.startswith(shape(part)) for e in explained)):
+                left.append(part)
+            continue
+        explained.append(shape(part))
+        if rule["id"] not in found:
             found.append(rule["id"])
     return found, left
 
@@ -54,7 +65,7 @@ def main():
     with open(a.rules, encoding="utf-8") as f:
         rules = json.load(f)["rules"]
     order = {r["id"]: i for i, r in enumerate(rules, 1)}
-    rows, hits, unknown, versions = [], collections.defaultdict(lambda: collections.defaultdict(list)), [], {}
+    rows, hits, unknown, versions, unseen = [], collections.defaultdict(lambda: collections.defaultdict(list)), [], {}, 0
     for path in sorted(glob.glob(os.path.join(a.folder, "**", "*.json"), recursive=True)):
         with open(path, encoding="utf-8") as f:
             r = json.load(f)
@@ -71,6 +82,7 @@ def main():
             for c in mine:
                 if c["verdict"] in ("fail", "error"):
                     found, left = causes_of(rules, engine, family, c)
+                    unseen += sum(int(n) for n in re.findall(LEFT_OUT, c["note"]))
                     why |= {order[i] for i in found}
                     for i in found:
                         hits[i][family].append(c["id"])
@@ -109,7 +121,8 @@ def main():
         print(text)
     for e, f, c, t in unknown:
         print(f"not classified: {e} {f} {c}: {t[:260]}", file=sys.stderr)
-    print(f"{len(rows)} rows, {sum(len(v) for h in hits.values() for v in h.values())} explained failures, {len(unknown)} not classified", file=sys.stderr)
+    print(f"{len(rows)} rows, {sum(len(v) for h in hits.values() for v in h.values())} explained failures, {len(unknown)} not classified" +
+          (f"; the notes leave out {unseen} further complaints of the same checks" if unseen else ""), file=sys.stderr)
     sys.exit(1 if unknown or not rows else 0)
 
 
