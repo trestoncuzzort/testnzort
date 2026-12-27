@@ -1,0 +1,109 @@
+# Other engines on GitHub's free runners (4 cores, 16 GB, no graphics card). Started by hand:
+#   gh workflow run engines.yml -f engines="ollama mistralrs" -f families="qwen3 glm47"
+name: engines
+on:
+  workflow_dispatch:
+    inputs:
+      engines:
+        description: "which engines, separated by spaces: ollama llama-cpp-python mistralrs vllm"
+        default: "ollama llama-cpp-python mistralrs vllm"
+      families:
+        description: "which tokenizer families, separated by spaces, or all"
+        default: "all"
+      draws:
+        description: "tokens drawn per sampling law"
+        default: "10000"
+
+permissions:
+  contents: read
+
+jobs:
+  plan:
+    runs-on: ubuntu-24.04
+    outputs:
+      engines: ${{ steps.plan.outputs.engines }}
+      families: ${{ steps.plan.outputs.families }}
+    steps:
+      - uses: actions/checkout@v4
+      - id: plan
+        env:
+          ENGINES: ${{ inputs.engines || 'ollama llama-cpp-python mistralrs vllm' }}
+          FAMILIES: ${{ inputs.families || 'all' }}
+        run: |
+          python3 - >> "$GITHUB_OUTPUT" <<'PY'
+          import json, os, pathlib
+          known = sorted(p.stem for p in pathlib.Path("src/testnzort/families").glob("*.json"))
+          families = known if os.environ["FAMILIES"].split() == ["all"] else os.environ["FAMILIES"].split()
+          engines = os.environ["ENGINES"].split()
+          wrong = set(families) - set(known) | set(engines) - {"ollama", "llama-cpp-python", "mistralrs", "vllm"}
+          if wrong or not families or not engines:
+              raise SystemExit(f"not known: {sorted(wrong)}; the families are {known}")
+          print("engines=" + json.dumps(engines))
+          print("families=" + json.dumps(families))
+          PY
+
+  run:
+    needs: plan
+    name: ${{ matrix.engine }}, ${{ matrix.family }}
+    runs-on: ubuntu-24.04
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        engine: ${{ fromJSON(needs.plan.outputs.engines) }}
+        family: ${{ fromJSON(needs.plan.outputs.families) }}
+    env:
+      TESTNZORT_CACHE: ${{ github.workspace }}/.cache
+      ENGINE: ${{ matrix.engine }}
+      FAMILY: ${{ matrix.family }}
+      DRAWS: ${{ inputs.draws || '10000' }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install testnzort
+        run: pip install -q -e .
+      - name: Build the instruments
+        run: testnzort build --family "$FAMILY" --only dice,actor --hf --out "out-$FAMILY"
+      - name: Install the engine
+        id: engine
+        run: bash tools/get-engine.sh "$ENGINE" | tee /dev/stderr | grep -E '^(binary|version)=' >> "$GITHUB_OUTPUT"
+      - name: Serve the instruments and run the checks
+        env:
+          BINARY: ${{ steps.engine.outputs.binary }}
+          VERSION: ${{ steps.engine.outputs.version }}
+        run: |
+          lscpu | grep -E 'Model name|^CPU\(s\)'
+          run() { python tools/run_engine.py "$ENGINE" --binary "$BINARY" --version "$VERSION" --models "out-$FAMILY" --out results --draws "$DRAWS" "$@"; }
+          if [ "$ENGINE" = vllm ]; then run; exit; fi      # only the dice is asked of it, with all cores
+          run --part dice --threads 2 > dice.txt 2>&1 & dice=$!
+          run --part actor --threads 2 & actor=$!
+          code=0; wait $dice || code=1; wait $actor || code=1
+          cat dice.txt; exit $code
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: results-${{ matrix.engine }}-${{ matrix.family }}
+          path: results/
+
+  table:                     # fails if a failure has no cause in known/engines.json; the table is uploaded all the same
+    needs: [plan, run]
+    if: ${{ !cancelled() && needs.plan.result == 'success' }}
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: results-*
+          path: results
+      - name: Make the table
+        env:
+          URL: ${{ github.server_url }}/${{ github.repository }}/actions/runs/${{ github.run_id }}
+        run: python3 tools/engines_table.py results --url "$URL" --out table/engines.md
+      - uses: actions/upload-artifact@v4
+        if: ${{ !cancelled() }}
+        with:
+          name: table
+          path: table/engines.md
+          if-no-files-found: error

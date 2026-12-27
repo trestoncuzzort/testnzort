@@ -126,7 +126,7 @@ def main(argv=None):
     common(r, None)
     r.add_argument("--llama-server", help="path to llama.cpp's llama-server; it is started and stopped for each group")
     r.add_argument("--url", help="an engine that already serves ONE of the instruments, e.g. http://127.0.0.1:8000 (use --only to name its groups)")
-    r.add_argument("--engine", default="llama.cpp", choices=("llama.cpp", "llama-cpp-python", "ollama", "vllm", "sglang", "transformers", "other"),
+    r.add_argument("--engine", default="llama.cpp", choices=("llama.cpp", "llama-cpp-python", "ollama", "vllm", "sglang", "mistralrs", "transformers", "other"),
                    help="which engine --url is, for its documented sampler order")
     r.add_argument("--model", help="model name to send with --url (default: the first one the engine lists)")
     r.add_argument("--weights", default="f32", choices=("f32", "f16"), help="precision the engine holds the weights in (default f32)")

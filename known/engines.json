@@ -1,0 +1,249 @@
+{
+ "_about": "Why each failure of an engine in the engines workflow happens; read by tools/engines_table.py. The first rule that matches a complaint names its cause.",
+ "rules": [
+  {
+   "id": "ollama-n",
+   "engine": "ollama",
+   "title": "`n: 2` returns one choice",
+   "class": "documented",
+   "why": "Its [compatibility page](https://github.com/ollama/ollama/blob/v0.40.25/docs/api/openai-compatibility.mdx#L253) lists `n` as not supported. The request is accepted without a word.",
+   "note": "choice indexes \\[0\\]|usage counts 64",
+   "check": "n-choices"
+  },
+  {
+   "id": "ollama-reasoning",
+   "engine": "ollama",
+   "title": "an earlier turn's reasoning is left out",
+   "class": "defect",
+   "why": "Definition: the publisher's template, which writes it. Ollama reads the field and then drops it on the way to llama-server ([llama_server.go](https://github.com/ollama/ollama/blob/v0.40.25/llm/llama_server.go#L2519)). Not intended, as far as the project shows: an open pull request adds it ([18281](https://github.com/ollama/ollama/pull/18281)).",
+   "note": "the reply differs|prompt_tokens is",
+   "check": "reasoning-history",
+   "families": [
+    "qwen3",
+    "qwen35",
+    "glm47",
+    "lfm2.5",
+    "nex-n2-mini"
+   ]
+  },
+  {
+   "id": "ollama-tool-name",
+   "engine": "ollama",
+   "title": "a tool result carries the name of the tool",
+   "class": "difference",
+   "why": "The client's `tool` message has no name; Ollama looks it up from the call's id and adds it ([openai.go](https://github.com/ollama/ollama/blob/v0.40.25/openai/openai.go#L639)). Kimi K2's template prints the name where it would print the role: `<|im_system|>get_weather` instead of `<|im_system|>tool`.",
+   "note": "the reply differs|prompt_tokens is",
+   "check": "(tool|reasoning)-history",
+   "families": [
+    "kimi-k2"
+   ]
+  },
+  {
+   "id": "ollama-key-order",
+   "engine": "ollama",
+   "title": "a tool's `required` is written before its `properties`",
+   "class": "difference",
+   "why": "A known property of its parameter type ([types.go](https://github.com/ollama/ollama/blob/v0.40.25/api/types.go#L524)), which a test of its own states as a fact ([nemochonk_test.go](https://github.com/ollama/ollama/blob/v0.40.25/model/renderers/nemochonk_test.go#L35)). The content is the same JSON; the tokens are not those of the publisher's template.",
+   "note": "the reply differs|prompt_tokens is",
+   "check": "with-tool"
+  },
+  {
+   "id": "ollama-records-held",
+   "engine": "ollama",
+   "title": "probability records are lost with held-back text",
+   "class": "defect",
+   "why": "Definition: OpenAI's API reference, one entry per token in `logprobs.content`. Inherited from llama.cpp: a character spread over several tokens ([31451](https://github.com/ggml-org/llama.cpp/issues/31451)), and, in a stream, every token whose text the reply parser holds back or drops, seen with an ordinary Qwen3-0.6B too ([server-task.cpp](https://github.com/ggml-org/llama.cpp/blob/b13494/tools/server/server-task.cpp#L1233)). Ollama always streams from llama-server.",
+   "note": "records for 256 generated tokens",
+   "check": "mirror\\.records"
+  },
+  {
+   "id": "ollama-nfc",
+   "engine": "ollama",
+   "title": "accents are not composed",
+   "class": "defect",
+   "why": "Definition: the tokenizer file, which asks for NFC. Inherited from llama.cpp ([30708](https://github.com/ggml-org/llama.cpp/pull/30708)).",
+   "note": "the reply differs|prompt_tokens is",
+   "check": "decomposed"
+  },
+  {
+   "id": "ollama-integers",
+   "engine": "ollama",
+   "title": "integers above 2^63 - 1 change, and `required` comes first",
+   "class": "defect",
+   "why": "Definition: the template rendered by Python's Jinja. The change of the number is inherited from llama.cpp ([35803](https://github.com/ggml-org/llama.cpp/issues/35803)).",
+   "note": "the reply differs|prompt_tokens is",
+   "check": "large-integers"
+  },
+  {
+   "id": "lcp-n",
+   "engine": "llama-cpp-python",
+   "title": "`n: 2` returns one choice",
+   "class": "documented",
+   "why": "Its source says so where the field is declared: \"ignored or currently unsupported\" ([types.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/server/types.py#L240)). The request is accepted without a word.",
+   "note": "choice indexes \\[0\\]|usage counts 64",
+   "check": "n-choices"
+  },
+  {
+   "id": "lcp-usage",
+   "engine": "llama-cpp-python",
+   "title": "a stream has no usage",
+   "class": "defect",
+   "why": "Definition: OpenAI's API reference, `stream_options.include_usage`. Known: [1552](https://github.com/abetlen/llama-cpp-python/issues/1552), open since 2024.",
+   "note": "no usage"
+  },
+  {
+   "id": "lcp-raw",
+   "engine": "llama-cpp-python",
+   "title": "reasoning and tool calls come back as plain text",
+   "class": "documented",
+   "why": "Its [server page](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/docs/server.md#function-calling) offers tool calls through the `functionary` formats only; a model's own template is rendered, its replies are not parsed. The text is the scripted reply, compared for every one of these checks, except that for LFM2.5 the marks `<|tool_call_start|>` and `<|tool_call_end|>` are left out, so a client cannot parse the call either.",
+   "note": "^(content|reasoning|tool calls|finish_reason) ",
+   "check": "^actor\\."
+  },
+  {
+   "id": "lcp-arguments-error",
+   "engine": "llama-cpp-python",
+   "title": "a conversation with an earlier tool call is refused",
+   "class": "defect",
+   "why": "Definition: the publisher's template, which walks through the arguments as an object. The server hands it the JSON text of the request. Known: [2494](https://github.com/abetlen/llama-cpp-python/issues/2494), with a fix proposed in [2495](https://github.com/abetlen/llama-cpp-python/pull/2495).",
+   "note": "HTTP 500",
+   "check": "(tool|reasoning)-history"
+  },
+  {
+   "id": "lcp-arguments-quoted",
+   "engine": "llama-cpp-python",
+   "title": "an earlier tool call's arguments are quoted twice",
+   "class": "defect",
+   "why": "The same cause ([2494](https://github.com/abetlen/llama-cpp-python/issues/2494)): gpt-oss's template writes the arguments as JSON, and JSON text written as JSON gains quotes. In `reasoning-history` the earlier reasoning is missing as well.",
+   "note": "the reply differs|prompt_tokens is",
+   "check": "(tool|reasoning)-history",
+   "families": [
+    "gpt-oss"
+   ]
+  },
+  {
+   "id": "lcp-reasoning",
+   "engine": "llama-cpp-python",
+   "title": "an earlier turn's reasoning is left out",
+   "class": "defect",
+   "why": "Definition: the publisher's template, which writes it. The request type for an assistant message has no field for it, so it is dropped before the template runs ([llama_types.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama_types.py#L233)).",
+   "note": "the reply differs|prompt_tokens is",
+   "check": "reasoning-history"
+  },
+  {
+   "id": "lcp-nfc",
+   "engine": "llama-cpp-python",
+   "title": "accents are not composed",
+   "class": "defect",
+   "why": "Definition: the tokenizer file, which asks for NFC. Inherited from llama.cpp ([30708](https://github.com/ggml-org/llama.cpp/pull/30708)).",
+   "note": "the reply differs|prompt_tokens is",
+   "check": "decomposed"
+  },
+  {
+   "id": "lcp-alternatives",
+   "engine": "llama-cpp-python",
+   "title": "an alternative is missing",
+   "class": "difference",
+   "why": "OpenAI's API reference allows fewer entries than were asked for. The cause: the alternatives are kept in a dictionary by their text, so of two tokens with the same text one is lost ([llama.py](https://github.com/abetlen/llama-cpp-python/blob/v0.3.38/llama_cpp/llama.py#L1641)).",
+   "note": "11 alternatives, 12 were asked for",
+   "check": "dice\\.reported"
+  },
+  {
+   "id": "mrs-grammar",
+   "engine": "mistralrs",
+   "title": "a grammar forbids the white space of the model's own tool-call format",
+   "class": "defect",
+   "why": "Definition: the publisher's template. After `<tool_call>` mistral.rs restricts the next tokens to a grammar, also for tools that are not `strict`. For Qwen it allows a line break before `<function=` but not before the JSON call that Qwen3's template writes, so the model is forced into the other format; seen with an ordinary Qwen3-0.6B too ([qwen.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/qwen.rs#L64)). For LFM2.5 it allows no space after the comma between arguments ([liquid.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/liquid.rs#L59)). No report found.",
+   "note": "^(content|reasoning|tool calls|finish_reason) |differs$",
+   "check": "^actor\\.",
+   "families": [
+    "qwen3",
+    "lfm2.5"
+   ]
+  },
+  {
+   "id": "mrs-glm",
+   "engine": "mistralrs",
+   "title": "GLM's tool calls are forced into Qwen's format",
+   "class": "defect",
+   "why": "Definition: the publisher's template, `<tool_call>name<arg_key>...`. mistral.rs has no parser for it, takes `<tool_call>` for Qwen's and restricts the next tokens to Qwen's grammar ([mod.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/mod.rs#L121)), so a right call is made impossible. GLM-4.7-Flash is on its list of [supported models](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/docs/src/content/docs/reference/supported-models.md). No report found.",
+   "note": "^(content|reasoning|tool calls|finish_reason) |differs$",
+   "check": "^actor\\.",
+   "families": [
+    "glm47"
+   ]
+  },
+  {
+   "id": "mrs-channel",
+   "engine": "mistralrs",
+   "title": "a gpt-oss reply ends at its first token",
+   "class": "defect",
+   "why": "Definition: the publisher's template, in which every reply starts with `<|channel|>`. mistral.rs counts that token among those that end a reply ([chat_template.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/pipeline/chat_template.rs#L192)). The prompt is right: its token count equals the reference. Known: [2604](https://github.com/EricLBuehler/mistral.rs/issues/2604), with a fix proposed in [2610](https://github.com/EricLBuehler/mistral.rs/pull/2610).",
+   "note": "^(content|reasoning|tool calls|finish_reason) |the text came in one piece|differs$",
+   "check": "^actor\\.",
+   "families": [
+    "gpt-oss"
+   ]
+  },
+  {
+   "id": "mrs-kimi",
+   "engine": "mistralrs",
+   "title": "Kimi K2's tool calls come back as plain text",
+   "class": "difference",
+   "why": "There is no parser for this format ([list](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/tools/parsers/mod.rs#L41)), and Kimi K2 is named nowhere in its documentation. The text is the scripted reply.",
+   "note": "^(content|reasoning|tool calls|finish_reason) ",
+   "check": "^actor\\.",
+   "families": [
+    "kimi-k2"
+   ]
+  },
+  {
+   "id": "mrs-tojson",
+   "engine": "mistralrs",
+   "title": "`tojson(separators=...)` is ignored",
+   "class": "defect",
+   "why": "Definition: transformers' `tojson`, which takes `separators`; Kimi K2's template asks for JSON without spaces and gets it with them ([chat_template.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/pipeline/chat_template.rs#L372)). A fix is proposed in [2434](https://github.com/EricLBuehler/mistral.rs/pull/2434).",
+   "note": "the reply differs|prompt_tokens is",
+   "check": "with-tool|large-integers",
+   "families": [
+    "kimi-k2"
+   ]
+  },
+  {
+   "id": "mrs-top-logprobs",
+   "engine": "mistralrs",
+   "title": "alternatives name their tokens by number",
+   "class": "defect",
+   "why": "Definition: OpenAI's API reference: `token` is text and `bytes` a list of numbers. Here `token` is the id and `bytes` the text. The probabilities are right. Known: [2567](https://github.com/EricLBuehler/mistral.rs/issues/2567).",
+   "note": "alternatives name their tokens by",
+   "check": "dice\\.reported"
+  },
+  {
+   "id": "mrs-stream-logprobs",
+   "engine": "mistralrs",
+   "title": "streamed probability records have another shape",
+   "class": "defect",
+   "why": "Definition: OpenAI's API reference: a chunk's `logprobs` holds a list `content`. Here the record stands in its place ([response.rs](https://github.com/EricLBuehler/mistral.rs/blob/v0.9.5/mistralrs-core/src/response.rs#L114)). No report found.",
+   "note": "a chunk.s logprobs has no list|0 records for 16 tokens",
+   "check": "dice\\.reported\\.stream"
+  },
+  {
+   "id": "mrs-usage-n",
+   "engine": "mistralrs",
+   "title": "usage counts one of two choices",
+   "class": "defect",
+   "why": "Definition: OpenAI's API reference: `completion_tokens` counts what was generated. Known, with a fix proposed: [2574](https://github.com/EricLBuehler/mistral.rs/pull/2574).",
+   "note": "usage counts",
+   "check": "n-choices"
+  },
+  {
+   "id": "vllm-order",
+   "engine": "vllm",
+   "title": "the sampled token stands first among the alternatives",
+   "class": "difference",
+   "why": "OpenAI's API reference states no order. vLLM puts the sampled token first and the others behind it by probability ([logprobs.py](https://github.com/vllm-project/vllm/blob/v0.35.0/vllm/logprobs.py#L577)); the probabilities are right. The same order has a worse effect that this check does not reach: a sampled token outside the asked number pushes out the last alternative ([72314](https://github.com/vllm-project/vllm/issues/72314)).",
+   "note": "the alternatives are",
+   "check": "dice\\.reported"
+  }
+ ]
+}

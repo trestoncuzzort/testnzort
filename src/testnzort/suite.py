@@ -40,17 +40,21 @@ class Profile:
     chat_neutral: tuple = ()           # sampler settings the chat endpoint takes beyond OpenAI's, with the value that switches each off
     strict_space: bool = True          # line breaks around a reasoning block or a tool call are the template's, not the reply's
     top_logprobs: int = 12
+    raw_replies: bool = False          # hands back text that breaks the family's reply format as it is (no parser, or one that must be asked for)
+    reasoning_twice: bool = True       # takes earlier reasoning as `reasoning_content` and `reasoning` in one message; else only the first is sent
     tagless_is_reasoning: bool = False # with thinking on, a reply without <think> counts as reasoning (vLLM and SGLang with their qwen3 parsers)
 
 
 PROFILES = {p.name: p for p in (
     Profile("llama.cpp", native=True, chat_neutral=(("top_k", 0), ("min_p", 0.0))),
-    Profile("llama-cpp-python", chat_neutral=(("top_k", 0), ("min_p", 0.0), ("repeat_penalty", 1.0))),
+    Profile("llama-cpp-python", raw_replies=True, chat_neutral=(("top_k", 0), ("min_p", 0.0), ("repeat_penalty", 1.0))),
     Profile("ollama"),
-    Profile("vllm", temperature_first=True, tagless_is_reasoning=True, strict_space=False,
+    Profile("vllm", temperature_first=True, raw_replies=True, tagless_is_reasoning=True, strict_space=False,
             chat_neutral=(("top_k", -1), ("min_p", 0.0), ("repetition_penalty", 1.0))),
-    Profile("sglang", temperature_first=True, tagless_is_reasoning=True, strict_space=False,
+    Profile("sglang", temperature_first=True, raw_replies=True, tagless_is_reasoning=True, strict_space=False,
             chat_neutral=(("top_k", -1), ("min_p", 0.0), ("repetition_penalty", 1.0))),
+    Profile("mistralrs", temperature_first=True, strict_space=False, reasoning_twice=False,      # the two names are one field there, and may not repeat
+            chat_neutral=(("top_k", 0), ("min_p", 0.0), ("repetition_penalty", 1.0))),
     Profile("transformers", temperature_first=True, strict_space=False),
     Profile("other", strict_space=False),
 )}
@@ -224,6 +228,9 @@ def record_faults(items: list[dict], ids: list[int] | None, law_at, asked: int, 
         by_id, by_text = dict(zip(face_ids, law.faces)), dict(zip((fam.decode([t]) for t in face_ids), law.faces))
         top = _top(item)
         where = f"record {pos}: "
+        if any(not isinstance(text, str) for text, _, _ in top):        # name the fault once, and still check the numbers
+            bad.append(where + "the alternatives name their tokens by number, not as text")
+            top = [(text, tid, p) if isinstance(text, str) else (fam.decode([text]), text, p) for text, tid, p in top]
         if len(top) != asked:
             bad.append(where + f"{len(top)} alternatives, {asked} were asked for")
         probs = [p for _, _, p in top]
@@ -431,7 +438,7 @@ def dice_checks(run: Run):
             run.judge("dice.counts", "/completion counts its tokens and says why it stopped", [] if got == want else ["the counts are wrong"],
                       expected=want, observed=got, request=body)
 
-        if fam.strict_replies:
+        if fam.strict_replies and not run.profile.raw_replies:
             run.record("dice.reported.chat", "reported probabilities (chat)", INFO, note="not applicable: digits alone are not a valid reply in this family's format")
         else:
             run.attempt("dice.reported.chat", "reported probabilities (chat)", reported_chat)
@@ -473,6 +480,9 @@ def draw_checks(run: Run):
     text, base = F.text, F.base
     asked = _asked(run)
     pool = Pool(run)
+    if run.fam.strict_replies and not run.profile.native and not run.profile.raw_replies:
+        run.record("draw.chat", "drawn tokens (chat)", INFO, note="not applicable: digits alone are not a valid reply in this family's format")
+        return
 
     def drawn(k, cid, title, params, law, extra=None):
         def check(srv):
@@ -807,16 +817,16 @@ def mirror_checks(run: Run):
                         bad.append("the token ids differ")
                     run.judge(f"mirror.prompt.{name}", "the rendered prompt equals the reference, as text and as token ids", bad, expected=want_text,
                               observed=text, request=body)
-                if run.fam.strict_replies:
-                    run.record(f"mirror.chat.{name}", title, INFO, note="not applicable: in this family's reply format a prompt read back is not a valid reply")
-                    return
-            if not run.profile.native:                     # some engines read the earlier reasoning under this name
+            if run.fam.strict_replies and not run.profile.raw_replies:
+                run.record(f"mirror.chat.{name}", title, INFO, note="not applicable: in this family's reply format a prompt read back is not a valid reply")
+                return
+            if not run.profile.native and run.profile.reasoning_twice:      # some engines read the earlier reasoning under this name
                 body["messages"] = [{**m, "reasoning": m["reasoning_content"]} if "reasoning_content" in m else m for m in messages]
             body = {**body, "max_tokens": period, "temperature": 0.0, "logprobs": True, "top_logprobs": 1}
             try:
                 r = srv.chat(body)
             except HttpError as e:                         # an engine may refuse probabilities together with tools
-                if run.profile.native or e.status != 400 or "logprob" not in e.body:
+                if run.profile.native or e.status not in (400, 500) or "logprob" not in e.body:
                     raise
                 body = {k: v for k, v in body.items() if "logprobs" not in k}
                 r = srv.chat(body)
@@ -1013,6 +1023,11 @@ def actor_checks(run: Run, cases=None):
                 except HttpError as e:
                     if e.status not in (404, 501):
                         raise
+            elif fam.strict_replies and not run.profile.raw_replies:
+                # a calibration reply is no valid reply here, so the end of the prompt is taken from the reference rendering;
+                # if the engine renders another one, the scripted reply comes out cut or late and the check fails
+                ctx = fam.encode(render(fam, _for_template(body["messages"]), tools=body.get("tools")))
+                return fam.decode(I.mirror_expect(ctx, period, period, actor.cycle))
             v = message_view(srv.chat({**body, "temperature": 0.0})["choices"][0])
             return v["reasoning_content"] + v["content"]
 

@@ -273,6 +273,8 @@ def assemble_stream(events: list[dict]) -> dict:
                 f = tc.get("function") or {}
                 t["name"] += f.get("name") or ""
                 t["arguments"] += f.get("arguments") or ""
+            if ch.get("logprobs") and "content" not in ch["logprobs"]:
+                fault("a chunk's logprobs has no list `content`")
             for item in ((ch.get("logprobs") or {}).get("content") or []):
                 c["records"].append(item)
                 if "id" in item:
