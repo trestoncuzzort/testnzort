@@ -92,6 +92,37 @@ def expect(meta: dict, prompt: list[int], n_new: int, cycle: dict, *, kinds=None
     return mirror_expect(prompt, n_new, d + 1, cycle)
 
 
+def expect_short(meta: dict, prompt: list[int], n_new: int, cycle: dict, *, first: int, oldest: int) -> list[int]:
+    """What the instrument writes when positions from `first` on are worked out on top of a kept state whose windowed layers
+    hold nothing before position `oldest`. A head then reads the oldest position that is left of those it should see. What
+    the full layer holds, and all that was worked out before the state was kept, is right."""
+    layers = list(zip(meta["aims"], meta["layer_types"]))
+
+    def source(t: int) -> int:
+        """The position whose token ends up at position t: from the last layer down, each layer moves it further back."""
+        for aim, kind in reversed(layers):
+            seen = max(t - reach(aim, kind, meta["window"]), 0)
+            t = max(seen, min(oldest, first)) if kind == SLIDING and t >= first else seen
+        return t
+
+    seq = list(prompt)
+    for _ in range(n_new):
+        seq.append(readback(cycle, seq[source(len(seq) - 1)]))
+    return seq[len(prompt):]
+
+
+def explain_kept(meta: dict, prompt: list[int], reply: list[int], cycle: dict, *, reused: int, held: int) -> str:
+    """What is wrong with a reply to a prompt whose first `reused` tokens came from a kept state of `held` tokens. One fault
+    is told apart from all others: the state kept only the cells that its own last position sees, the last `window`, although
+    the prompt parts from it earlier."""
+    want, size = expect(meta, prompt, len(reply), cycle), meta["window"]
+    if reused and reply and list(reply) == expect_short(meta, prompt, len(reply), cycle, first=reused, oldest=max(held - size, 0)) != want:
+        wrong = [i for i, (a, b) in enumerate(zip(want, reply)) if a != b]
+        return (f"{len(wrong)} of {len(reply)} tokens wrong, the first at {wrong[0]}: exactly the reply from a state of {held} tokens "
+                f"that holds only the last {size} cells of the windowed layers, with {reused} tokens reused")
+    return "not what a state without its older windowed cells gives: " + explain(meta, prompt, reply, cycle)
+
+
 def explain(meta: dict, prompt: list[int], reply: list[int], cycle: dict) -> str:
     """What a reply says about the windows an engine used. For showing what went wrong, not for the verdict."""
     names = {v: k for k, v in faults(meta).items()}

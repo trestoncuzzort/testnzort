@@ -44,9 +44,17 @@ def check_window(vocab: int, cycle: dict, ids: dict, length: int = 300) -> tuple
         replies[tuple(reply)] = d
     if len(replies) != len(W.signatures(meta)):
         return False, "two of the faults give the same reply"
+    first, held = 139, 159                                     # a prompt of 140 tokens again, on a state of it and 19 more
+    oldest = held - meta["window"]
+    short = W.expect_short(meta, x[:140], meta["period"], cycle, first=first, oldest=oldest)
+    seq = x[:140] + short
+    got = R.forward(inst.config, inst.tensors, seq, list(range(139, len(seq) - 1)), lost=(first, oldest)).argmax(-1).tolist()
+    if got != short or short == W.expect(meta, x[:140], len(short), cycle):
+        return False, "with cells missing from a kept state the reference does not give the reply worked out for it"
     shown = ", ".join(f"{name} {W.delay(meta['aims'], *v)}" for name, v in named.items())
     return True, (f"right at all {length} positions, lead exactly {2 * BETA:.0f}; reads {meta['delay']} places back; "
-                  f"{len(replies)} choices of windows give {len(replies)} different replies ({shown})")
+                  f"{len(replies)} choices of windows give {len(replies)} different replies ({shown}); "
+                  "a kept state without its older windowed cells gives the reply worked out for it")
 
 
 # ---- against an engine ---------------------------------------------------------------------------------------------
@@ -198,6 +206,59 @@ def window_checks(run):
                     judge(f"window.restore.{name}.{n}.{label}", f"a prompt of {n} tokens saved and restored, then {title}", b, got, bad=bad, note=f"{kept} of {len(b)} tokens reused",
                           idle="" if kept else "the engine took nothing from the restored slot, so nothing of its state was tested", request={"first": a, "second": other, "third": b, "n_saved": saved.get("n_saved")})
 
+    def kept_state(name, args, way, labels):
+        """A prompt of 140 tokens with a first reply, another prompt, and then a third request that goes back into the first:
+        "regenerate", an edited question, a new branch of a chat. The state kept of the first request ends after its reply.
+        The third request starts earlier, and its windowed layers look 31 places back from there.
+
+        With --swa-full llama.cpp b13642 keeps only the cells that the state's own end sees, and takes the state up as if it
+        were whole. `W.explain_kept` tells that fault from any other by the tokens of the reply."""
+        from .suite import slot_file_faults
+        rng = random.Random(20270102)
+        folder = os.path.join(run.work_dir, "slots")
+        os.makedirs(folder, exist_ok=True)
+        if way == "file":                          # as in restore(): nothing may come back from memory
+            args += ("--slot-save-path", folder + os.sep, "--cache-ram", "0")
+        source = "the slot's file" if way == "file" else "the prompt cache"
+        cases = {   # label: (tokens of the first reply, is there a prompt in between, the third prompt, what it is)
+            "again": (20, True, lambda a, one, new: a, f"the same prompt after a reply of 20 tokens and another prompt, from {source}"),
+            "branch": (1, True, lambda a, one, new: a[:120] + new, f"a prompt that leaves the first one after 120 of its 140 tokens, from {source}"),
+            "one-token": (1, True, lambda a, one, new: a, f"the same prompt after a reply of one token and another prompt, from {source}"),
+            "whole-window": (W.WINDOW, True, lambda a, one, new: a, "the same prompt after a reply as long as the window: the kept state is whole, or is not used"),
+            "in-a-row": (20, False, lambda a, one, new: a, "the same prompt after a reply of 20 tokens, with nothing in between"),
+            "continue": (20, True, lambda a, one, new: a + one + new, f"a prompt that goes on from the first reply after another prompt, from {source}"),
+            "uncached": (20, True, lambda a, one, new: a, "the same prompt with cache_prompt off: it is read again as a whole"),
+        }
+        with run.server("window", slots=1, ctx=4096, args=args, tag=f"-{name}-{way}") as srv:
+            for label in labels:
+                n_first, between, third, title = cases[label]
+                tokens = rng.sample(ordinary, 140 + 60 + 9)
+                a, other, new = tokens[:140], tokens[140:200], tokens[200:]
+                bad, steps = [], [{"prompt": a, "n_predict": n_first}]
+                one, _, _ = ask(srv, a, n_first)
+                if one != W.expect(meta, a, n_first, cycle):
+                    bad.append(f"first request: {W.explain(meta, a, one, cycle)}")
+                held = len(a) + n_first - 1                    # the last token of a reply is not evaluated
+                file = {"filename": f"window-{name}-{label}.bin"}
+                if way == "file":
+                    saved = srv.post("/slots/0?action=save", file)
+                if between:
+                    ask(srv, other, 1)
+                    steps.append({"prompt": other, "n_predict": 1})
+                if way == "file":
+                    bad += slot_file_faults(saved, srv.post("/slots/0?action=restore", file), held)
+                b, cached = third(a, one, new), label != "uncached"
+                got, reused, _ = ask(srv, b, cache_prompt=cached)
+                steps.append({"prompt": b, "n_predict": enough(b), "cache_prompt": cached})
+                want = W.expect(meta, b, enough(b), cycle)
+                if got != want:
+                    bad.append(W.explain_kept(meta, b, got, cycle, reused=reused or 0, held=held) if len(got) == len(want)
+                               else f"{len(got)} tokens, {len(want)} were asked for")
+                if not cached and reused:
+                    bad.append(f"{reused} tokens were reused with cache_prompt off")
+                idle = "" if reused or label in ("whole-window", "uncached") else "the engine took nothing from the kept state, so nothing of it was tested"
+                run.judge(f"window.{name}.{way}.{label}", title, bad, note=f"{reused} of {len(b)} tokens reused", idle=idle, expected=want, observed=got, request=steps)
+
     def two_slots(name, args):
         rng = random.Random(20270101)
         jobs = [rng.sample(ordinary, n) for n in (315, 33, 20, 700, 32, 900, 450, 107)]       # shared starts: see window.branch
@@ -258,6 +319,11 @@ def window_checks(run):
                 ("window.shift.refused", "no context shift", full_context),
                 ("window.restore.default", "slot save and restore", lambda: restore("default", ())),
                 ("window.restore.small", "slot save and restore, small batches", lambda: restore("small", SMALL)),
+                ("window.swa-full.ram", "kept states, full-size cache", lambda: kept_state(
+                    "swa-full", ("--swa-full",), "ram", ("again", "branch", "one-token", "whole-window", "in-a-row", "continue", "uncached"))),
+                ("window.swa-full.file", "kept states, full-size cache", lambda: kept_state("swa-full", ("--swa-full",), "file", ("again", "one-token"))),
+                ("window.swa-default.ram", "kept states", lambda: kept_state("swa-default", (), "ram", ("again",))),
+                ("window.swa-default.file", "kept states", lambda: kept_state("swa-default", (), "file", ("again",))),
                 ("window.slots.split", "two slots", lambda: two_slots("split", ("--no-kv-unified",))),
                 ("window.slots.unified", "two slots in one cache, small batches", lambda: two_slots("unified", ("--kv-unified",) + SMALL)),
                 *todo]

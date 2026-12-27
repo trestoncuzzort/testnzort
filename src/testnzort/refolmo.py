@@ -30,8 +30,10 @@ def visible(T: int, window: int | None) -> np.ndarray:
     return (back >= 0) & (back < window) if window else back >= 0
 
 
-def forward(config: dict, tensors: dict, ids: list[int], positions_out: list[int] | None = None) -> np.ndarray:
-    """Logits (len(positions_out), vocab) for the given token ids. positions_out defaults to the last position only."""
+def forward(config: dict, tensors: dict, ids: list[int], positions_out: list[int] | None = None, lost: tuple[int, int] | None = None) -> np.ndarray:
+    """Logits (len(positions_out), vocab) for the given token ids. positions_out defaults to the last position only.
+    `lost` = (first, oldest) hides from the positions `first` and later, in the sliding layers, all before `oldest`: an
+    engine that goes on from a kept state in which those cells are missing."""
     T, H, heads, eps = len(ids), config["hidden_size"], config["num_attention_heads"], config["rms_norm_eps"]
     if config["num_key_value_heads"] != heads:
         raise ValueError("grouped queries are not implemented")
@@ -46,7 +48,10 @@ def forward(config: dict, tensors: dict, ids: list[int], positions_out: list[int
         k = _rms(h @ w["self_attn.k_proj"].T, w["self_attn.k_norm"], eps).reshape(T, heads, hd)
         v = (h @ w["self_attn.v_proj"].T).reshape(T, heads, hd)
         s = np.einsum("thd,uhd->htu", _rope(q, theta), _rope(k, theta)) / np.float32(np.sqrt(hd))
-        s = np.where(visible(T, config["sliding_window"] if kind == "sliding_attention" else None)[None], s, -np.inf)
+        may = visible(T, config["sliding_window"] if kind == "sliding_attention" else None)
+        if lost and kind == "sliding_attention":
+            may[lost[0]:, :min(lost)] = False
+        s = np.where(may[None], s, -np.inf)
         a = np.exp(s - s.max(-1, keepdims=True))
         a /= a.sum(-1, keepdims=True)
         out = np.einsum("htu,uhd->thd", a, v).reshape(T, H) @ w["self_attn.o_proj"].T

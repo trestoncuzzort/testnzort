@@ -118,7 +118,7 @@ def verdicts(inst, tmp_path, **kw):
 
 def test_the_checks_pass_on_a_right_engine(inst, tmp_path):
     found = verdicts(inst, tmp_path)
-    assert len(found) == 8 + 3 * 8 + 1 + 3 + 2 * 9 + 2 and not any(found.values())
+    assert len(found) == 8 + 3 * 8 + 1 + 3 + 2 * 9 + 11 + 2 and not any(found.values())
 
 
 @pytest.mark.parametrize("name", list(W.faults(W.build_window(VOCAB, CYCLE, **IDS).meta)))

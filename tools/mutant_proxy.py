@@ -734,6 +734,13 @@ def _on_the_later_instruments(add):
     add("window-33", "window", "the window is one position too large", arguments=window(33), **win)
     add("window-off", "window", "the windowed layers see everything", arguments=window(100000), **win)
 
+    # Under --swa-full llama.cpp b13642 saves a state without its older windowed cells and takes it up as whole (known/,
+    # window.swa-full.*). Given to servers that are to run without it, the option puts this fault into the engine itself. With
+    # a build that no longer has the bug it changes nothing, and the fault would count as missed.
+    def lacking(args):
+        return (*args, "--swa-full") if "--slot-save-path" in args and "--swa-full" not in args else args
+    add("restore-lacks-cells", "window", "a slot restored from a file lacks cells that the windowed layers still have to see", arguments=lacking, **win)
+
     # state kept between tokens and between requests
     def one_stale(p, b):
         if p == COMPLETION and ids(b, 46) and b.get("cache_prompt"):
