@@ -57,12 +57,15 @@ def test_selfcheck_passes(fam):
     assert S.selfcheck(fam, quick=True)
 
 
-# The build is deterministic: the same four files, byte for byte, on every machine tried so far.
+# The build is deterministic: the same files, byte for byte, on every machine tried so far.
 DIGESTS = {
     "dice-qwen3.gguf": "f8992bcdbba2750f7c8ae0e339c613a372e01cf236f04a31ab0f8c5a223f4e9b",
     "walk-qwen3.gguf": "d81b773f19190d430ed15fea337c2a62708b31dba30eda93eb6e19464ba27054",
     "mirror-qwen3.gguf": "e7501c2918125b38e0f1d364ed465cb4c90971c1620e0eca56ade11d819e3ccd",
     "actor-qwen3.gguf": "883ae4e61613ade6cecdea2f615cb47e19978c5f210f17eacd7bea977ef982e6",
+    "hybrid-qwen3.gguf": "ba2594a91c597b24ed3344e7f4455f74d31b2ffad21f8e28d51e0ea733fa048b",
+    "moe-qwen3.gguf": "eb702d430b7a39d8c2d367e47b231f2e8fd2efa51486163c80d6b44888c90406",
+    "window-qwen3.gguf": "6ed7ea21a6ae6cc744fb49f68735f3dcbebaaba8b27422ae8c32b6b678522acc",
 }
 
 

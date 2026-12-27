@@ -44,5 +44,6 @@
  "hybrid.cache-reuse": {
   "why": "with cache reuse on, a hybrid model goes on from the convolution state of the old prompt, which belongs to no prefix of the new one: https://github.com/ggml-org/llama.cpp/pull/34757 (open) turns cache reuse off for recurrent and hybrid models",
   "observed": "[\"prompt of 3: 2 of 256 tokens wrong, at places [252, 253]\", \"token 253 of the reply is B, which is not in the prompt\"]"
- }
+ },
+ "window.branch": {"why": "after a sliding-window checkpoint is restored, evaluation starts one position earlier than the check of the checkpoint's range assumed, so the oldest visible position can be missing; not reported to llama.cpp as of 2026-12-27 (docs/findings.md)", "observed": "prompt 4, 298 tokens reused: right for 59 tokens, then token 59 was read 105 places back, not 106"}
 }

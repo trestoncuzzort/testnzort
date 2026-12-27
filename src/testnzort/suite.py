@@ -24,6 +24,7 @@ from .cases import cases_for
 from .chat import render
 from .hybridsuite import hybrid_checks
 from .llamacpp import NEUTRAL, Endpoint, EngineGone, HttpError, LlamaServer, assemble_stream, binary_version, message_view
+from .window_checks import window_checks
 
 PASS, FAIL, INFO, ERROR = "pass", "fail", "info", "error"
 P_FLOOR = 1e-4          # a sampling law is refuted when its p-value falls below this
@@ -1144,10 +1145,12 @@ from . import moechecks  # noqa: E402  at the end, because it uses this module
 GROUPS = {"dice": dice_checks, "draw": draw_checks, "walk": walk_checks, "mirror": mirror_checks, "actor": actor_checks, "state": state_checks,
           "hybrid": hybrid_checks,
           "moe": lambda run: moechecks.moe_checks(run),
-          "moedraw": lambda run: moechecks.moe_draw_checks(run)}
+          "moedraw": lambda run: moechecks.moe_draw_checks(run),
+          "window": window_checks}
 NATIVE_ONLY = ("walk", "state", "hybrid", "moe", "moedraw")       # these need llama.cpp's own endpoints, or its command line
 INSTRUMENTS_OF = {"dice": ("dice",), "draw": ("dice",), "walk": ("walk",), "mirror": ("mirror", "actor"), "actor": ("actor",),
-                  "state": ("mirror", "actor", "walk", "dice"), "hybrid": ("hybrid",), "moe": ("moe",), "moedraw": ("moe",)}
+                  "state": ("mirror", "actor", "walk", "dice"), "hybrid": ("hybrid",), "moe": ("moe",), "moedraw": ("moe",),
+                  "window": ("window",)}
 
 
 def _hardware() -> dict:
