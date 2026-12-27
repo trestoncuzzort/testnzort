@@ -32,7 +32,7 @@
     "dice": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 0.3
+   "seconds": 0.4
   },
   {
    "fault": "temperature-0.72",
@@ -58,7 +58,7 @@
     "dice": "1 of 11"
    },
    "draws_per_law": 2000,
-   "seconds": 0.2
+   "seconds": 0.3
   },
   {
    "fault": "top_p-plus-0.02",
@@ -149,7 +149,7 @@
     "dice": "35 of 37"
    },
    "draws_per_law": 2000,
-   "seconds": 0.3
+   "seconds": 0.5
   },
   {
    "fault": "presence_penalty-on",
@@ -162,7 +162,7 @@
     "dice": "35 of 37"
    },
    "draws_per_law": 2000,
-   "seconds": 0.4
+   "seconds": 0.5
   },
   {
    "fault": "greedy-not-quite",
@@ -175,7 +175,7 @@
     "dice": "2 of 7"
    },
    "draws_per_law": 2000,
-   "seconds": 0.4
+   "seconds": 0.3
   },
   {
    "fault": "seed-ignored",
@@ -186,10 +186,10 @@
    "note": "the same seed gave another sample",
    "messages_changed": {
     "dice": "39 of 41",
-    "draw": "3 of 6"
+    "draw": "3 of 9"
    },
    "draws_per_law": 2000,
-   "seconds": 5.0
+   "seconds": 16.7
   },
   {
    "fault": "chat-seed-ignored",
@@ -203,7 +203,7 @@
     "draw": "3 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 3.8
+   "seconds": 2.1
   },
   {
    "fault": "chat-temperature",
@@ -214,10 +214,10 @@
    "note": "the frequencies do not fit: chi-square 199.7 on 9 degrees of freedom, p = 3.84e-38",
    "messages_changed": {
     "dice": "2 of 41",
-    "draw": "5 of 8"
+    "draw": "5 of 5"
    },
    "draws_per_law": 2000,
-   "seconds": 9.8
+   "seconds": 11.9
   },
   {
    "fault": "temperature-first",
@@ -245,7 +245,7 @@
     "draw": "5 of 39"
    },
    "draws_per_law": 10000,
-   "seconds": 155.5
+   "seconds": 157.6
   },
   {
    "fault": "drawn-temperature-0.72",
@@ -265,10 +265,10 @@
     "moe": "0 of 165",
     "moedraw": "0 of 2016",
     "window": "0 of 219",
-    "adapter": "0 of 120"
+    "adapter": "0 of 126"
    },
    "draws_per_law": 10000,
-   "seconds": 1108.1
+   "seconds": 1195.9
   },
   {
    "fault": "drawn-temperature-0.8",
@@ -282,7 +282,7 @@
     "draw": "5 of 29"
    },
    "draws_per_law": 10000,
-   "seconds": 156.0
+   "seconds": 130.7
   },
   {
    "fault": "drawn-tail-short",
@@ -297,7 +297,7 @@
     "walk": "5 of 6"
    },
    "draws_per_law": 10000,
-   "seconds": 370.5
+   "seconds": 379.2
   },
   {
    "fault": "drawn-in-pairs",
@@ -311,7 +311,7 @@
     "draw": "5 of 24"
    },
    "draws_per_law": 10000,
-   "seconds": 104.1
+   "seconds": 102.3
   },
   {
    "fault": "drawn-floor-token",
@@ -325,7 +325,7 @@
     "draw": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 16.8
+   "seconds": 23.9
   },
   {
    "fault": "logprob-off-1e-3",
@@ -364,7 +364,7 @@
     "dice": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 0.3
+   "seconds": 0.4
   },
   {
    "fault": "record-dropped",
@@ -429,7 +429,7 @@
     "dice": "1 of 1"
    },
    "draws_per_law": 2000,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "fault": "record-bytes",
@@ -468,7 +468,7 @@
     "mirror": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 2.3
+   "seconds": 2.2
   },
   {
    "fault": "content-cut",
@@ -481,7 +481,7 @@
     "actor": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 3.5
+   "seconds": 4.2
   },
   {
    "fault": "content-blank-after-think",
@@ -494,7 +494,7 @@
     "actor": "1 of 72"
    },
    "draws_per_law": 2000,
-   "seconds": 7.7
+   "seconds": 7.9
   },
   {
    "fault": "content-blank-lines",
@@ -507,7 +507,7 @@
     "actor": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 5.0
+   "seconds": 4.0
   },
   {
    "fault": "reasoning-padded",
@@ -520,7 +520,7 @@
     "actor": "1 of 72"
    },
    "draws_per_law": 2000,
-   "seconds": 8.8
+   "seconds": 9.1
   },
   {
    "fault": "reasoning-in-content",
@@ -533,7 +533,7 @@
     "actor": "1 of 72"
    },
    "draws_per_law": 2000,
-   "seconds": 7.7
+   "seconds": 9.6
   },
   {
    "fault": "reasoning-in-content-stream",
@@ -546,7 +546,7 @@
     "actor": "1 of 73"
    },
    "draws_per_law": 2000,
-   "seconds": 7.9
+   "seconds": 8.0
   },
   {
    "fault": "argument-lstrip",
@@ -559,7 +559,7 @@
     "actor": "3 of 44"
    },
    "draws_per_law": 2000,
-   "seconds": 8.5
+   "seconds": 8.3
   },
   {
    "fault": "argument-rstrip",
@@ -572,7 +572,7 @@
     "actor": "3 of 44"
    },
    "draws_per_law": 2000,
-   "seconds": 7.2
+   "seconds": 7.8
   },
   {
    "fault": "argument-escaped-twice",
@@ -585,7 +585,7 @@
     "actor": "3 of 44"
    },
    "draws_per_law": 2000,
-   "seconds": 7.3
+   "seconds": 9.0
   },
   {
    "fault": "argument-empty-dropped",
@@ -598,7 +598,7 @@
     "actor": "7 of 58"
    },
    "draws_per_law": 2000,
-   "seconds": 8.8
+   "seconds": 8.5
   },
   {
    "fault": "argument-bool-as-int",
@@ -611,7 +611,7 @@
     "actor": "4 of 50"
    },
    "draws_per_law": 2000,
-   "seconds": 7.2
+   "seconds": 7.0
   },
   {
    "fault": "argument-int-as-float",
@@ -624,7 +624,7 @@
     "actor": "4 of 50"
    },
    "draws_per_law": 2000,
-   "seconds": 7.2
+   "seconds": 6.7
   },
   {
    "fault": "argument-int-as-string",
@@ -637,7 +637,7 @@
     "actor": "4 of 50"
    },
    "draws_per_law": 2000,
-   "seconds": 6.1
+   "seconds": 7.2
   },
   {
    "fault": "tool-calls-reversed",
@@ -650,7 +650,7 @@
     "actor": "1 of 64"
    },
    "draws_per_law": 2000,
-   "seconds": 7.5
+   "seconds": 7.8
   },
   {
    "fault": "tool-call-lost",
@@ -663,7 +663,7 @@
     "actor": "1 of 64"
    },
    "draws_per_law": 2000,
-   "seconds": 9.2
+   "seconds": 7.5
   },
   {
    "fault": "stop-string-kept",
@@ -676,7 +676,7 @@
     "actor": "1 of 80"
    },
    "draws_per_law": 2000,
-   "seconds": 8.9
+   "seconds": 9.3
   },
   {
    "fault": "delta-dropped",
@@ -689,7 +689,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 3.9
+   "seconds": 4.7
   },
   {
    "fault": "delta-doubled",
@@ -702,7 +702,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 3.8
+   "seconds": 4.1
   },
   {
    "fault": "delta-swapped",
@@ -715,7 +715,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 5.4
+   "seconds": 5.5
   },
   {
    "fault": "arguments-delta-dropped",
@@ -728,7 +728,7 @@
     "actor": "1 of 33"
    },
    "draws_per_law": 2000,
-   "seconds": 6.2
+   "seconds": 6.3
   },
   {
    "fault": "native-delta-dropped",
@@ -742,7 +742,7 @@
     "draw": "1 of 11"
    },
    "draws_per_law": 2000,
-   "seconds": 19.0
+   "seconds": 19.6
   },
   {
    "fault": "utf8-split",
@@ -755,7 +755,7 @@
     "actor": "1 of 19"
    },
    "draws_per_law": 2000,
-   "seconds": 5.7
+   "seconds": 5.4
   },
   {
    "fault": "stream-call-index",
@@ -768,7 +768,7 @@
     "actor": "1 of 65"
    },
    "draws_per_law": 2000,
-   "seconds": 7.8
+   "seconds": 7.7
   },
   {
    "fault": "stream-name-repeated",
@@ -781,7 +781,7 @@
     "actor": "1 of 33"
    },
    "draws_per_law": 2000,
-   "seconds": 5.4
+   "seconds": 5.0
   },
   {
    "fault": "stream-finish-missing",
@@ -794,7 +794,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 3.5
+   "seconds": 4.1
   },
   {
    "fault": "stream-finish-early",
@@ -807,7 +807,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 3.9
+   "seconds": 4.0
   },
   {
    "fault": "stream-not-streamed",
@@ -820,7 +820,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 4.8
+   "seconds": 3.9
   },
   {
    "fault": "stream-role-missing",
@@ -833,7 +833,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 4.5
+   "seconds": 4.6
   },
   {
    "fault": "stream-done-missing",
@@ -846,7 +846,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 3.9
+   "seconds": 4.6
   },
   {
    "fault": "stream-error-event",
@@ -859,7 +859,7 @@
     "dice": "1 of 2"
    },
    "draws_per_law": 2000,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "fault": "prompt_tokens-plus-1",
@@ -872,7 +872,7 @@
     "mirror": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 3.2
+   "seconds": 3.3
   },
   {
    "fault": "completion_tokens-plus-1",
@@ -885,7 +885,7 @@
     "mirror": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 2.9
+   "seconds": 2.8
   },
   {
    "fault": "total_tokens-plus-1",
@@ -898,7 +898,7 @@
     "mirror": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 2.6
+   "seconds": 3.6
   },
   {
    "fault": "cached_tokens-wrong",
@@ -950,7 +950,7 @@
     "dice": "1 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 0.1
+   "seconds": 0.2
   },
   {
    "fault": "max_tokens-plus-1",
@@ -963,7 +963,7 @@
     "actor": "31 of 84"
    },
    "draws_per_law": 2000,
-   "seconds": 7.8
+   "seconds": 8.2
   },
   {
    "fault": "choice-indexes-swapped",
@@ -977,7 +977,7 @@
     "actor": "1 of 130"
    },
    "draws_per_law": 2000,
-   "seconds": 12.9
+   "seconds": 10.2
   },
   {
    "fault": "choice-index-twice",
@@ -991,7 +991,7 @@
     "actor": "1 of 130"
    },
    "draws_per_law": 2000,
-   "seconds": 12.1
+   "seconds": 12.6
   },
   {
    "fault": "choice-repeated",
@@ -1003,10 +1003,10 @@
    "messages_changed": {
     "dice": "0 of 41",
     "actor": "0 of 130",
-    "draw": "1 of 7"
+    "draw": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 12.7
+   "seconds": 13.4
   },
   {
    "fault": "finish-tool_calls-as-stop",
@@ -1019,7 +1019,7 @@
     "actor": "1 of 32"
    },
    "draws_per_law": 2000,
-   "seconds": 5.0
+   "seconds": 5.3
   },
   {
    "fault": "finish-length-as-stop",
@@ -1032,7 +1032,7 @@
     "actor": "1 of 84"
    },
    "draws_per_law": 2000,
-   "seconds": 10.5
+   "seconds": 10.7
   },
   {
    "fault": "finish-stop-as-length",
@@ -1045,7 +1045,7 @@
     "actor": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 4.8
+   "seconds": 4.7
   },
   {
    "fault": "tool-ids-equal",
@@ -1058,7 +1058,7 @@
     "actor": "13 of 64"
    },
    "draws_per_law": 2000,
-   "seconds": 9.0
+   "seconds": 11.1
   },
   {
    "fault": "tool-ids-missing",
@@ -1071,7 +1071,7 @@
     "actor": "1 of 32"
    },
    "draws_per_law": 2000,
-   "seconds": 6.5
+   "seconds": 6.7
   },
   {
    "fault": "tool-type-missing",
@@ -1097,7 +1097,7 @@
     "mirror": "2 of 76"
    },
    "draws_per_law": 2000,
-   "seconds": 100.6
+   "seconds": 94.8
   },
   {
    "fault": "cache-one-token-stale",
@@ -1110,7 +1110,7 @@
     "mirror": "42 of 76"
    },
    "draws_per_law": 2000,
-   "seconds": 93.2
+   "seconds": 99.8
   },
   {
    "fault": "prompt-rstrip",
@@ -1123,7 +1123,7 @@
     "mirror": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 7.2
+   "seconds": 7.1
   },
   {
    "fault": "prompt-lstrip",
@@ -1136,7 +1136,7 @@
     "mirror": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 9.8
+   "seconds": 6.8
   },
   {
    "fault": "prompt-crlf",
@@ -1149,7 +1149,7 @@
     "mirror": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 9.0
+   "seconds": 8.5
   },
   {
    "fault": "prompt-nfd",
@@ -1162,7 +1162,7 @@
     "mirror": "1 of 6"
    },
    "draws_per_law": 2000,
-   "seconds": 2.4
+   "seconds": 3.3
   },
   {
    "fault": "prompt-tab-as-space",
@@ -1175,7 +1175,7 @@
     "mirror": "1 of 6"
    },
    "draws_per_law": 2000,
-   "seconds": 2.7
+   "seconds": 2.6
   },
   {
    "fault": "prompt-newline-added",
@@ -1188,7 +1188,7 @@
     "mirror": "1 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 2.3
+   "seconds": 2.4
   },
   {
    "fault": "prompt-system-dropped",
@@ -1201,7 +1201,7 @@
     "mirror": "1 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 2.1
+   "seconds": 1.9
   },
   {
    "fault": "prompt-first-turn-dropped",
@@ -1214,7 +1214,7 @@
     "mirror": "1 of 9"
    },
    "draws_per_law": 2000,
-   "seconds": 4.0
+   "seconds": 5.1
   },
   {
    "fault": "prompt-tool-results-dropped",
@@ -1227,7 +1227,7 @@
     "mirror": "1 of 21"
    },
    "draws_per_law": 2000,
-   "seconds": 56.4
+   "seconds": 53.4
   },
   {
    "fault": "prompt-history-reasoning-dropped",
@@ -1240,7 +1240,7 @@
     "mirror": "1 of 24"
    },
    "draws_per_law": 2000,
-   "seconds": 39.8
+   "seconds": 39.0
   },
   {
    "fault": "prompt-no-generation-prompt",
@@ -1253,7 +1253,7 @@
     "mirror": "1 of 4"
    },
    "draws_per_law": 2000,
-   "seconds": 2.2
+   "seconds": 2.1
   },
   {
    "fault": "tools-keys-sorted",
@@ -1266,7 +1266,7 @@
     "mirror": "1 of 18"
    },
    "draws_per_law": 2000,
-   "seconds": 5.9
+   "seconds": 6.2
   },
   {
    "fault": "tools-html-escaped",
@@ -1279,7 +1279,7 @@
     "mirror": "1 of 18"
    },
    "draws_per_law": 2000,
-   "seconds": 27.4
+   "seconds": 27.8
   },
   {
    "fault": "tools-ascii-escaped",
@@ -1292,7 +1292,7 @@
     "mirror": "1 of 18"
    },
    "draws_per_law": 2000,
-   "seconds": 37.7
+   "seconds": 26.5
   },
   {
    "fault": "tools-second-dropped",
@@ -1306,7 +1306,7 @@
     "actor": "7 of 64"
    },
    "draws_per_law": 2000,
-   "seconds": 112.9
+   "seconds": 108.3
   },
   {
    "fault": "text-prompt-bos",
@@ -1319,7 +1319,7 @@
     "actor": "2 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 3.8
+   "seconds": 4.7
   },
   {
    "fault": "token-prompt-first-lost",
@@ -1332,7 +1332,7 @@
     "mirror": "48 of 76"
    },
    "draws_per_law": 2000,
-   "seconds": 105.4
+   "seconds": 99.9
   },
   {
    "fault": "stream-usage-wrong",
@@ -1345,7 +1345,7 @@
     "actor": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 5.2
+   "seconds": 5.5
   },
   {
    "fault": "stream-logprobs-lost",
@@ -1359,7 +1359,7 @@
     "dice": "1 of 2"
    },
    "draws_per_law": 2000,
-   "seconds": 12.0
+   "seconds": 11.5
   },
   {
    "fault": "later-logprobs-wrong",
@@ -1424,7 +1424,7 @@
     "moe": "1 of 2"
    },
    "draws_per_law": 2000,
-   "seconds": 1.7
+   "seconds": 2.0
   },
   {
    "fault": "experts-records-late",
@@ -1450,7 +1450,7 @@
     "moedraw": "16 of 2016"
    },
    "draws_per_law": 2000,
-   "seconds": 60.0
+   "seconds": 59.9
   },
   {
    "fault": "window-31",
@@ -1463,7 +1463,7 @@
     "window": "1 of 1"
    },
    "draws_per_law": 2000,
-   "seconds": 3.3
+   "seconds": 3.5
   },
   {
    "fault": "window-33",
@@ -1476,7 +1476,7 @@
     "window": "1 of 1"
    },
    "draws_per_law": 2000,
-   "seconds": 3.0
+   "seconds": 3.6
   },
   {
    "fault": "window-off",
@@ -1489,7 +1489,7 @@
     "window": "1 of 1"
    },
    "draws_per_law": 2000,
-   "seconds": 3.1
+   "seconds": 3.2
   },
   {
    "fault": "window-cache-stale",
@@ -1497,12 +1497,12 @@
    "what": "with the prompt cache on, one position that a windowed layer still sees is stale",
    "result": "caught",
    "caught_by": "window.reuse.default.same",
-   "note": "right for 77 tokens, then token 77 is one that stands nowhere before it; third request: right for 77 tokens, then token 77 was read 99 places back, not 106",
+   "note": "right for 77 tokens, then token 77 is one that stands nowhere before it; third request: right for 77 tokens, then token 77 was read 126 places back, not 106",
    "messages_changed": {
     "window": "3 of 11"
    },
    "draws_per_law": 2000,
-   "seconds": 8.1
+   "seconds": 9.0
   },
   {
    "fault": "hybrid-cache-stale",
@@ -1515,7 +1515,7 @@
     "hybrid": "1 of 15"
    },
    "draws_per_law": 2000,
-   "seconds": 13.1
+   "seconds": 12.9
   },
   {
    "fault": "hybrid-state-left-over",
@@ -1528,7 +1528,7 @@
     "hybrid": "4 of 7"
    },
    "draws_per_law": 2000,
-   "seconds": 10.9
+   "seconds": 11.7
   },
   {
    "fault": "restore-stale",
@@ -1541,7 +1541,7 @@
     "state": "1 of 5"
    },
    "draws_per_law": 2000,
-   "seconds": 2.1
+   "seconds": 1.9
   },
   {
    "fault": "shift-one-wrong",
@@ -1554,7 +1554,7 @@
     "hybrid": "1 of 103"
    },
    "draws_per_law": 2000,
-   "seconds": 39.2
+   "seconds": 38.6
   },
   {
    "fault": "draft-refused-kept",
@@ -1567,7 +1567,7 @@
     "state": "1 of 6"
    },
    "draws_per_law": 2000,
-   "seconds": 41.2
+   "seconds": 38.1
   },
   {
    "fault": "lora-request-ignored",
@@ -1580,7 +1580,7 @@
     "adapter": "1 of 12"
    },
    "draws_per_law": 2000,
-   "seconds": 129.0
+   "seconds": 168.1
   },
   {
    "fault": "lora-chat-ignored",
@@ -1593,7 +1593,7 @@
     "adapter": "1 of 17"
    },
    "draws_per_law": 2000,
-   "seconds": 247.4
+   "seconds": 248.5
   },
   {
    "fault": "lora-drawn-without",
@@ -1606,7 +1606,7 @@
     "adapter": "1 of 13"
    },
    "draws_per_law": 2000,
-   "seconds": 178.0
+   "seconds": 176.8
   },
   {
    "fault": "lora-scale-1.02",
@@ -1619,7 +1619,7 @@
     "adapter": "1 of 10"
    },
    "draws_per_law": 2000,
-   "seconds": 159.6
+   "seconds": 197.5
   },
   {
    "fault": "lora-ids-swapped",
@@ -1632,7 +1632,7 @@
     "adapter": "1 of 10"
    },
    "draws_per_law": 2000,
-   "seconds": 159.6
+   "seconds": 163.3
   },
   {
    "fault": "lora-unlisted-on",
@@ -1645,7 +1645,7 @@
     "adapter": "1 of 14"
    },
    "draws_per_law": 2000,
-   "seconds": 151.7
+   "seconds": 187.2
   },
   {
    "fault": "lora-post-first-only",
@@ -1658,7 +1658,7 @@
     "adapter": "1 of 10"
    },
    "draws_per_law": 2000,
-   "seconds": 204.4
+   "seconds": 203.7
   },
   {
    "fault": "lora-cache-stale",
@@ -1671,7 +1671,7 @@
     "adapter": "3 of 22"
    },
    "draws_per_law": 2000,
-   "seconds": 259.1
+   "seconds": 248.5
   },
   {
    "fault": "lora-scaled-as-1",
@@ -1684,7 +1684,7 @@
     "adapter": "1 of 3"
    },
    "draws_per_law": 2000,
-   "seconds": 18.3
+   "seconds": 19.7
   },
   {
    "fault": "control-sign",
@@ -1692,12 +1692,12 @@
    "what": "a control vector at scale -1 is applied at scale 1",
    "result": "caught",
    "caught_by": "adapter.control-scaled",
-   "note": "100 of 100 tokens are wrong",
+   "note": "100 of 100 tokens are wrong; 99 probability records for 100 tokens; the stated lead over the runner-up is off by up to 5.89 logits: another scale or another layer",
    "messages_changed": {
-    "adapter": "1 of 119"
+    "adapter": "1 of 125"
    },
    "draws_per_law": 2000,
-   "seconds": 309.5
+   "seconds": 261.5
   },
   {
    "fault": "control-range-ignored",
@@ -1705,12 +1705,12 @@
    "what": "--control-vector-layer-range is ignored",
    "result": "caught",
    "caught_by": "adapter.control-range",
-   "note": "56 of 100 tokens are wrong",
+   "note": "51 of 100 tokens are wrong; the stated lead over the runner-up is off by up to 14.8 logits: another scale or another layer",
    "messages_changed": {
-    "adapter": "1 of 120"
+    "adapter": "1 of 126"
    },
    "draws_per_law": 2000,
-   "seconds": 249.1
+   "seconds": 254.0
   }
  ]
 }

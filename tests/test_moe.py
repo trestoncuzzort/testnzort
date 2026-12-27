@@ -136,4 +136,4 @@ def test_the_file_is_reproducible(tmp_path):
         assert hashlib.sha256(f.read()).hexdigest() == entry["gguf_sha256"] == DIGEST
 
 
-DIGEST = "eb702d430b7a39d8c2d367e47b231f2e8fd2efa51486163c80d6b44888c90406"
+DIGEST = "b873f3fd14b6d96b02ab1ad50cacac4729b46abd94107e8c6ed80e2398d96938"

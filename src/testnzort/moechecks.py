@@ -7,11 +7,10 @@ from __future__ import annotations
 import concurrent.futures as cf
 import json
 import math
-import threading
-import time
 
 from . import laws as L
 from . import moe as M
+from . import sidebyside as B
 from . import stats
 from . import suite as S
 from .llamacpp import REQUEST_TIMEOUT
@@ -110,14 +109,14 @@ def moe_checks(run):
     def ask(srv, case, n, seed, length=24, **params):
         return srv.completion_body(moe.prompt(case, length), n_predict=n, n_probs=RECORDS, seed=seed, return_tokens=True, **params)
 
-    def judge_replies(cid, title, replies, note=""):
+    def judge_replies(cid, title, replies, note="", idle=""):
         """replies: (case, request, records, tokens, extra faults)"""
         bad, worst = [], 0.0
         for case, body, items, tokens, extra in replies:
             faults, diff, choice = reply_faults(moe, case, items, tokens, body["n_predict"])
             bad += extra + [f"{moe.names[case]}: {f}" for f in faults]
             worst = max(worst, diff)
-        run.judge(cid, title, bad, note=f"largest difference of a log-probability {worst:.1e}{note}", expected="the designed law at every position",
+        run.judge(cid, title, bad, note=f"largest difference of a log-probability {worst:.1e}{note}", idle=idle, expected="the designed law at every position",
                   observed=[{"case": moe.names[c], "tokens": t[:16], "first record": i[:1]} for c, _, i, t, _ in replies[:2]], request=replies[0][1])
 
     def plain(srv, case, seed):
@@ -182,27 +181,23 @@ def moe_checks(run):
                       f"; {min(reused)} to {max(reused)} of 24 prompt tokens reused")
 
     def pairs(srv):
-        replies, overlaps = [], 0
+        replies, overlap = [], []
         for i, case in enumerate(moe.cases):
             two = [(case, 400 + i), (moe.cases[(i + 4) % 11], 500 + i)]        # neighbours in the batch use other experts
             alone = [plain(srv, c, seed) for c, seed in two]
-            gate, spans = threading.Barrier(2), [None, None]
-
-            def send(j):
-                gate.wait()
-                t0 = time.monotonic()
-                r = srv.post("/completion", alone[j][0])
-                spans[j] = (t0, time.monotonic())
-                return r
-
-            with cf.ThreadPoolExecutor(2) as ex:
-                both = list(ex.map(send, range(2)))
-            overlaps += max(s[0] for s in spans) < min(s[1] for s in spans)
-            for (c, _), (body, _, want), r in zip(two, alone, both):
-                extra = [] if r["tokens"] == want else [f"{moe.names[c]}: the tokens differ from those of the request alone"]
-                replies.append((c, body, r["completion_probabilities"], r["tokens"], extra))
+            for _ in range(3):                             # again, if a busy machine kept the two apart
+                clients = [B.Timed(srv) for _ in two]
+                both = B.at_once([lambda c=c, a=a: c.post("/completion", a[0]) for c, a in zip(clients, alone)])
+                for (c, _), (body, _, want), r in zip(two, alone, both):
+                    extra = [] if r["tokens"] == want else [f"{moe.names[c]}: the tokens differ from those of the request alone"]
+                    replies.append((c, body, r["completion_probabilities"], r["tokens"], extra))
+                n, of = B.shared(*(c.arrived for c in clients))
+                if n >= B.SHARE * of:
+                    break
+            overlap.append((n, of))
+        how = B.verdict(*min(overlap))                     # the pair that overlapped least decides
         judge_replies("moe.pair", "two requests side by side: the same tokens as alone and the right law at every position", replies,
-                      f"; {overlaps} of 11 pairs overlapped in time")
+                      f"; in each of 11 pairs at least {how['note']}", idle=how["idle"])
 
     def tie():
         """Which expert the engine takes where the definition leaves it open. Information, not a verdict."""

@@ -51,8 +51,12 @@ class EngineGone(Exception):
 
 
 class Events(list):
-    """The decoded server-sent events of a stream. `done` says whether the closing [DONE] arrived."""
+    """The decoded server-sent events of a stream, and in `times` when each arrived. `done` says whether the closing [DONE] did."""
     done = False
+
+    def __init__(self, *a):
+        super().__init__(*a)
+        self.times: list[float] = []
 
 
 class Endpoint:
@@ -120,6 +124,7 @@ class Endpoint:
                     events.done = True
                     break
                 events.append(json.loads(data))
+                events.times.append(time.monotonic())
             return events
         return self._request(path, dict(body, stream=True), timeout, read)
 

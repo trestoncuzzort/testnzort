@@ -146,10 +146,11 @@ class Run:
         if not self.quiet:
             print(f"  {verdict.upper():5} {cid:34} {title}" + (f"  [{note}]" if note else ""), flush=True)
 
-    def judge(self, cid: str, title: str, bad, *, note: str = "", **kw):
-        """Record a check that passes when `bad`, a list of what is wrong, is empty."""
+    def judge(self, cid: str, title: str, bad, *, note: str = "", idle: str = "", **kw):
+        """Record a check that passes when `bad`, a list of what is wrong, is empty. `idle` says that the engine never did
+        what the check is for, and why: nothing wrong is then information, not a pass."""
         bad = [bad] if isinstance(bad, str) and bad else list(bad or [])
-        self.record(cid, title, FAIL if bad else PASS, note="; ".join(bad)[:600] or note, **kw)
+        self.record(cid, title, FAIL if bad else INFO if idle else PASS, note="; ".join(bad)[:600] or idle or note, **kw)
 
     def attempt(self, cid: str, title: str, fn):
         try:
@@ -219,12 +220,13 @@ def _top(item: dict) -> list[tuple]:
     return [(t["tok_str"], t.get("id"), t["prob"]) for t in item.get("probs", [])]
 
 
-def _close_log(a: float, b: float) -> bool:
-    return a > 0 and b > 0 and abs(math.log(a) - math.log(b)) <= LOGPROB_TOL
+def _close_log(a: float, b: float, tol: float = LOGPROB_TOL) -> bool:
+    return a > 0 and b > 0 and abs(math.log(a) - math.log(b)) <= tol
 
 
-def record_faults(items: list[dict], ids: list[int] | None, law_at, asked: int, face_ids: list[int], fam) -> list[str]:
-    """Compare every probability record of a reply with the design. `law_at(position)` is the distribution there."""
+def record_faults(items: list[dict], ids: list[int] | None, law_at, asked: int, face_ids: list[int], fam, floor_tol: float = LOGPROB_TOL) -> list[str]:
+    """Compare every probability record of a reply with the design. `law_at(position)` is the distribution there; `floor_tol`
+    is the tolerance for tokens that are not faces."""
     bad = []
     for pos, item in enumerate(items):
         law = law_at(pos)
@@ -246,7 +248,7 @@ def record_faults(items: list[dict], ids: list[int] | None, law_at, asked: int, 
                 seen[text] = p
                 if tid is not None and by_id.get(tid) != want:
                     bad.append(where + f"alternative {text!r} carries id {tid}")
-            if not _close_log(p, want):
+            if not _close_log(p, want, LOGPROB_TOL if text in by_text else floor_tol):
                 bad.append(where + f"alternative {text!r}: {p:.9g}, designed {want:.9g}")
         if len(top) == asked and set(sorted(by_text, key=lambda t: -by_text[t])[:asked]) - set(seen):
             bad.append(where + "a likely token is missing from the alternatives")
@@ -890,6 +892,12 @@ def _first_difference(want: str, got: str) -> str:
 
 # ---- state: what an engine keeps between tokens and between requests ----------------------------------------------
 
+def slot_file_faults(saved: dict, restored: dict, n: int) -> list[str]:
+    """What the two replies say about a slot that held a prompt of n tokens, or those and the first token of the reply."""
+    a, b = saved.get("n_saved"), restored.get("n_restored")
+    return [] if a in (n, n + 1) and a == b else [f"n_saved is {a} and n_restored {b} for a prompt of {n} tokens"]
+
+
 def state_checks(run: Run):
     meta = run.manifest["instruments"]["mirror"]["meta"]
     period = int(meta["period"])
@@ -918,19 +926,21 @@ def state_checks(run: Run):
         folder = os.path.join(run.work_dir, "slots")
         os.makedirs(folder, exist_ok=True)
         a, b, more = prompt(150), prompt(170), prompt(20)
-        with run.server("actor", slots=1, ctx=4096, args=("--slot-save-path", folder + os.sep), tag="-slots") as srv:
+        # without the prompt cache in memory, which would hand the same tokens back if the restore did nothing
+        with run.server("actor", slots=1, ctx=4096, args=("--slot-save-path", folder + os.sep, "--cache-ram", "0"), tag="-slots") as srv:
             def ask(ctx, n=period):
                 body = {**NEUTRAL, "prompt": ctx, "n_predict": n, "temperature": 0.0, "return_tokens": True, "cache_prompt": True, "id_slot": 0}
                 return srv.post("/completion", body)
             ask(a, 1)
             saved = srv.post("/slots/0?action=save", {"filename": "a.bin"})
             ask(b, 1)
-            srv.post("/slots/0?action=restore", {"filename": "a.bin"})
+            restored = srv.post("/slots/0?action=restore", {"filename": "a.bin"})
             r = ask(a + more)
         reused = (r.get("timings") or {}).get("cache_n")
         bad = [] if r["tokens"] == I.mirror_expect(a + more, period, period, cycle) else ["wrong tokens after the restore"]
         if reused is not None and reused < len(a) - 1:
             bad.append(f"only {reused} of {len(a)} restored tokens were used")
+        bad += slot_file_faults(saved, restored, len(a))
         run.judge("state.slot-restore", "a prompt saved to disk and restored after another one is continued correctly", bad,
                   expected=f"right tokens, {len(a)} of them from the restored state", observed={"saved": saved.get("n_saved"), "reused": reused},
                   request={"first": a, "second": b, "third": a + more})

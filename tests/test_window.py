@@ -82,7 +82,7 @@ class MadeUpEngine:
                 self.files[body["filename"]] = self.had
             else:
                 self.had = self.files[body["filename"]]
-            return {"n_saved": len(self.had)}
+            return {"n_saved": len(self.had), "n_restored": len(self.had)}
         ctx, n = body["prompt"], body["n_predict"]
         kept = next((i for i, (a, b) in enumerate(zip(self.had, ctx)) if a != b), min(len(self.had), len(ctx))) if body["cache_prompt"] else 0
         bad = self.wrong if self.when == "always" or kept else None

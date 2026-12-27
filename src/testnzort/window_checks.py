@@ -64,9 +64,10 @@ def window_checks(run):
     ordinary = [t for t in range(1000, min(100000, fam.vocab)) if t not in cycle and t not in fam.added]
     period = meta["period"]
     full = max(W.signatures(meta)) + 1     # a reply this long shows the prompt's end even with no window at all
-    # What the first layer misses at a position reaches the reply only after the moves of the other two, 44 + 31 = 75
-    # positions later. A reply this long shows it even when nothing but the prompt's last token was evaluated again.
-    brief = meta["delay"] - meta["window"] + 6
+    # One period names every one of the last 107 tokens of the prompt. A shorter reply leaves the last ones out, and those are
+    # what tells prompts with a shared start apart. It is also long enough for what the first layer misses, which reaches the
+    # reply only after the moves of the other two layers, 44 + 31 = 75 positions later.
+    brief = period
 
     def enough(ctx) -> int:
         """Prompts hold no token twice, so after one this long each single token of a reply tells how far back it was read."""
@@ -79,11 +80,11 @@ def window_checks(run):
         r = srv.post("/completion", body_of(ctx, n, **kw))
         return r["tokens"], (r.get("timings") or {}).get("cache_n"), r
 
-    def judge(cid, title, ctx, got, n=None, *, note="", bad=(), **kw):
+    def judge(cid, title, ctx, got, n=None, *, note="", idle="", bad=(), **kw):
         n = n or enough(ctx)
         want = W.expect(meta, ctx, n, cycle)
         wrong = [] if got == want else [W.explain(meta, ctx, got, cycle) if got != want[:len(got)] else f"{len(got)} tokens, {n} were asked for"]
-        run.judge(cid, title, wrong + list(bad), note=note, expected=kw.pop("expected", want), observed=kw.pop("observed", got),
+        run.judge(cid, title, wrong + list(bad), note=note, idle=idle, expected=kw.pop("expected", want), observed=kw.pop("observed", got),
                   request=kw.pop("request", None) or body_of(ctx, n))
 
     def lengths():
@@ -111,7 +112,7 @@ def window_checks(run):
                 for what, ctx, got, n in (("first", a, one, first_reply), ("third", c, three, enough(c))):
                     if got != W.expect(meta, ctx, n, cycle):
                         bad.append(f"{what} request: {W.explain(meta, ctx, got, cycle)}")
-                if must_reuse and not kept:
+                if not kept and (must_reuse or not kept3):     # after a cut an engine may have to read the prompt again, but not both times
                     bad.append("nothing was reused, so nothing was tested")
                 judge(f"window.reuse.{name}.{label}", title, b, two, bad=bad, note=f"{kept} of {len(b)} tokens reused, then {kept3} of {len(c)}",
                       request=steps)
@@ -142,7 +143,8 @@ def window_checks(run):
                 if got != W.expect(meta, ctx, enough(ctx), cycle):
                     bad.append(f"prompt {i + 1}, {n_kept} tokens reused: {W.explain(meta, ctx, got, cycle)}")
         run.judge("window.branch", "prompts that part at the same place, with another prompt in between, are each read back right", bad,
-                  note=f"tokens reused: {kept}", expected="5 right replies", observed={"reused": kept, "wrong": bad}, request=steps)
+                  note=f"tokens reused: {kept}",
+                  idle="" if any(kept[1:]) else "no prompt took up the shared start from the cache, so nothing was tested", expected="5 right replies", observed={"reused": kept, "wrong": bad}, request=steps)
 
     def shift(name, title, keep):
         """Each head looks at most 44 places back, at positions a context shift never removes, and what it finds there was
@@ -163,16 +165,20 @@ def window_checks(run):
             got, _, r = ask(srv, ctx, 900)
         want = W.expect(meta, ctx, 900, cycle)
         bad = [] if got and got == want[:len(got)] else [W.explain(meta, ctx, got, cycle)]
+        if len(got) < min(900, 512 - len(ctx) - 1):
+            bad.append(f"the reply ends after {len(got)} tokens, with room for {512 - len(ctx)}")
         if len(got) < 900 and not r.get("truncated"):
             bad.append("the reply ends early and is not marked as truncated")
         run.judge("window.shift.refused", "a context that cannot be shifted: the reply is right up to where it stops", bad,
                   note=f"{len(got)} tokens after a prompt of {len(ctx)} in a context of 512", expected=want[:len(got)], observed=got, request=body_of(ctx, 900))
 
     def restore(name, args):
+        from .suite import slot_file_faults
         rng = random.Random(20261231)
         folder = os.path.join(run.work_dir, "slots")
         os.makedirs(folder, exist_ok=True)
-        with run.server("window", slots=1, ctx=4096, args=args + ("--slot-save-path", folder + os.sep), tag="-restore-" + name) as srv:
+        # without the prompt cache in memory, which would hand the same tokens back if the restore did nothing
+        with run.server("window", slots=1, ctx=4096, args=args + ("--slot-save-path", folder + os.sep, "--cache-ram", "0"), tag="-restore-" + name) as srv:
             for n in (20, 150, 900):
                 for label, title, next_of in (
                         ("same", "the same prompt", lambda s: s),
@@ -183,11 +189,14 @@ def window_checks(run):
                     ask(srv, a, 1, id_slot=0)
                     saved = srv.post("/slots/0?action=save", {"filename": file})
                     ask(srv, other, 1, id_slot=0)
-                    srv.post("/slots/0?action=restore", {"filename": file})
+                    restored = srv.post("/slots/0?action=restore", {"filename": file})
                     b = next_of(a)
                     got, kept, _ = ask(srv, b, id_slot=0)
-                    judge(f"window.restore.{name}.{n}.{label}", f"a prompt of {n} tokens saved and restored, then {title}", b, got,
-                          note=f"{kept} of {len(b)} tokens reused", request={"first": a, "second": other, "third": b, "n_saved": saved.get("n_saved")})
+                    bad = slot_file_faults(saved, restored, n)
+                    if label != "cut" and not kept:
+                        bad.append("no token came back from the file")
+                    judge(f"window.restore.{name}.{n}.{label}", f"a prompt of {n} tokens saved and restored, then {title}", b, got, bad=bad, note=f"{kept} of {len(b)} tokens reused",
+                          idle="" if kept else "the engine took nothing from the restored slot, so nothing of its state was tested", request={"first": a, "second": other, "third": b, "n_saved": saved.get("n_saved")})
 
     def two_slots(name, args):
         rng = random.Random(20270101)

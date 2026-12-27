@@ -149,7 +149,7 @@ def main():
                     if not control:
                         raise RuntimeError(f"{f.name}: the control run of {found[1]} checked nothing, so {hit} proves nothing")
                     clean = control.get(hit, {"verdict": "absent"})      # absent: an error took the place of the check's own results
-                    if clean["verdict"] in ("pass", "absent"):
+                    if clean["verdict"] not in ("fail", "error"):         # "info": right, but the engine never did what the check is for
                         break
                     excused[hit] = clean["note"]              # it fails anyway: look past it
                 row["messages_changed"][group] = f"{changed} of {seen}"

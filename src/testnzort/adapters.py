@@ -157,6 +157,14 @@ def walk_logits(meta: dict, last: int | None, scales: dict[str, float]) -> tuple
     return out, meta["floor"] * sum(mix.values()) / m
 
 
+def walk_floor_tolerance(meta: dict, last: int | None, scales: dict[str, float]) -> float:
+    """What a stated log-probability of a token that is no face may be off by, beyond the engine's own log-softmax. The final
+    norm multiplies by an inverse square root; graphics cards may give that 2 units in the last place off (CUDA's rsqrtf and
+    Vulkan's inversesqrt), which is up to 2 * 2^-23 of itself and moves a floor of -40 / m by as much: 1.35e-5 at most. The
+    faces' logits are smaller, at most 6.6, and stay inside the ordinary tolerance."""
+    return 2 * 2.0 ** -23 * abs(walk_logits(meta, last, scales)[1])
+
+
 def walk_law(meta: dict, vocab: int, last: int | None, scales: dict[str, float]) -> L.Dist:
     faces, floor = walk_logits(meta, last, scales)
     return L.from_logits(faces, floor, vocab - len(faces))
@@ -169,6 +177,19 @@ def set_bits(vocab: int, bits: tuple[int, ...]) -> np.ndarray:
     v = np.zeros(I.HIDDEN, np.float32)
     v[[I.HIDDEN - I.code_bits(vocab) + b for b in bits]] = CVEC_STEP
     return v
+
+
+def steered_lead(token: int, vocab: int, bits: tuple[int, ...], scale: float) -> float:
+    """By how many logits the right token leads the runner-up when `token` is read back and ``set_bits`` was added at `scale`.
+
+    An entry of a chosen bit is c + 4 * scale, c being -1 or +1, and every other entry of the stream is -1 or +1. The final
+    norm divides them all by their root mean square m. A token that differs from the right one in the bit of entry h has
+    2 * BETA * |h| / m less, so the runner-up differs in the bit with the smallest |h|. The tokens read back say only which
+    sign each entry has, the same for every scale above 1/4; the lead changes with the scale through m."""
+    h = [(1.0 if token >> b & 1 else -1.0) + (CVEC_STEP * scale if b in bits else 0.0) for b in range(I.code_bits(vocab))]
+    m = math.sqrt((I.HIDDEN - len(h) + sum(x * x for x in h)) / I.HIDDEN)
+    top = sum(1 << b for b, x in enumerate(h) if x > 0)
+    return 2 * I.BETA / m * min(abs(x) for b, x in enumerate(h) if top ^ (1 << b) < vocab)
 
 
 def steered_expect(prompt: list[int], n_new: int, period: int, cycle: dict, on: int = 0, off: int = 0) -> list[int]:
@@ -229,6 +250,9 @@ def write_all(adapters: dict[str, Adapter], folder: str) -> dict[str, str]:
 # ---- the reference: the numpy forward pass with the updates applied, against the designed laws ---------------------
 
 SCALES = (0.0, 0.5, 1.0, 1.5, -1.0)
+# A logit here is a sum of 64 products of at most 400 in all, so 32-bit floats put it off by at most 64 * 2^-24 * 400 = 0.0015,
+# and a lead by twice that. At the scales asked for, 1 and -1/2, the lead changes by 2.5 or more per unit: a scale 1% off shows.
+LEAD_TOL = 0.005
 LOGIT_TOL = 2e-5                 # the scaled norm of ``swap`` is worked out in 32-bit floats: a few units in the last place of 57
 
 
@@ -285,7 +309,7 @@ def check_control(vocab: int, cycle: dict, ids: dict, period: int = 256, bits: t
     rng, mask, worst = np.random.default_rng(4), sum(1 << b for b in bits), float("inf")
     x = [int(v) for v in rng.integers(0, vocab // 2, size=period + 60)]
     stream = R.forward(act.config, act.tensors | {HEAD: np.eye(I.HIDDEN, dtype=np.float32)}, x, list(range(len(x))))
-    for scale in (0.0, 1.0, -1.0):
+    for scale in (0.0, 1.0, -1.0, 0.5, -0.5, 3.0):
         h = stream + scale * set_bits(vocab, bits)
         lg = h / np.sqrt((h * h).mean(-1, keepdims=True)) @ act.tensors[HEAD].T
         on, off = (mask if scale > 0 else 0), (mask if scale < 0 else 0)
@@ -293,5 +317,11 @@ def check_control(vocab: int, cycle: dict, ids: dict, period: int = 256, bits: t
         if lg.argmax(-1).tolist() != want:
             return False, f"wrong token with the control vector at {scale}"
         top2 = np.sort(lg, -1)[:, -2:]
-        worst = min(worst, float((top2[:, 1] - top2[:, 0]).min()))
-    return worst > 25, f"bits {list(bits)} left alone, set and cleared: right at all {3 * len(x)} positions, smallest output margin {worst:.2f}"
+        lead = top2[:, 1] - top2[:, 0]
+        design = np.array([steered_lead(x[max(t - (period - 1), 0)], vocab, bits, scale) for t in range(len(x))])
+        if np.abs(lead - design).max() > LEAD_TOL / 10:
+            return False, f"with the control vector at {scale} the lead is off by up to {np.abs(lead - design).max():.2g}"
+        if abs(scale) <= 1:
+            worst = min(worst, float(lead.min()))
+    return worst > 25, (f"bits {list(bits)} left alone, set and cleared at 6 scales: right at all {6 * len(x)} positions, each with the designed lead; "
+                        f"smallest at scales up to 1: {worst:.2f}")

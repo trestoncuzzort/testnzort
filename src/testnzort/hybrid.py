@@ -134,11 +134,16 @@ def expect(prompt: list[int], n_new: int, meta: dict) -> list[int]:
 
 
 def lost_state_shows(meta: dict, boundary: int) -> dict[int, int]:
-    """If every convolution loses its state just before position `boundary`, which positions name a wrong token?
+    """If every convolution loses its state just before position `boundary`, which positions name a wrong token at least?
 
     Block i with offset o then gives positions boundary .. boundary + o - 1 an empty register instead of the right
     token, and the blocks after it carry that on by the sum R of their offsets. Returns {position: block}. A reply of m
     tokens to a prompt of n shows positions n - 1 .. n + m - 2.
+
+    A few more places can be wrong. An empty register makes its position's constants larger (the norm divides by less), so
+    a token that a convolution moves there arrives with entries larger than 1, and what later blocks make of it is no
+    longer exact. Whether that changes a token depends on the token and on the number of code bits: with 16 or 18 bits it
+    is mostly the place 249 after the loss, with 10 bits none.
     """
     out, rest = {}, int(meta["delay"])
     for i, (kind, o) in enumerate(meta["layers"]):

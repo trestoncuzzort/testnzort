@@ -62,8 +62,10 @@ def gate_scores() -> np.ndarray:
 
 
 def law_place(expert: int, cls: int) -> int:
-    """Which of the 40 laws an expert writes after a token of this class: 4 multipliers times 10 shifts."""
-    return 10 * (expert % 4) + (3 * cls + 5 * (expert // 4)) % 10
+    """Which of the 40 laws an expert writes after a token of this class: 4 multipliers times 10 shifts. After the ten faces
+    an expert goes through all shifts of one multiplier. After any other token it takes the next multiplier, so its eleven
+    laws are all different, and so are the eight experts' laws after any one token."""
+    return 10 * ((expert + cls // 10) % 4) + (3 * cls + 5 * (expert // 4)) % 10
 
 
 def build_moe(vocab: int, faces: dict[int, float], *, bos, eos, pad, floor: float = DICE_FLOOR) -> Instrument:

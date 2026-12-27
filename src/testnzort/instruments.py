@@ -53,10 +53,12 @@ def pointer_profile(max_distance: int) -> np.ndarray:
     """Score, as a fraction of SCORE, that a pointer head gives a position `d` steps away from its target, d >= 1.
 
     A pointer head's score for a position at distance d from the one it wants is SCORE * mean_i cos(theta_i * d)
-    over the used rotary pairs: 1 at the target, and this value everywhere else.
+    over the used rotary pairs: 1 at the target, and this value everywhere else. In plain floats with exact sums, as in
+    window.profile: the margin made from it is written into the model files, and numpy's cosines and means can differ in
+    the last bit from one processor to the next.
     """
-    d = np.arange(1, max_distance + 1, dtype=np.float64)
-    return np.cos(np.outer(d, rope_theta()[:USED_PAIRS])).mean(axis=1)
+    theta = [ROPE_BASE ** (-j / PAIRS) for j in range(USED_PAIRS)]
+    return np.array([math.fsum(math.cos(d * t) for t in theta) / USED_PAIRS for d in range(1, max_distance + 1)])
 
 
 def pointer_margin(context: int = CONTEXT) -> float:

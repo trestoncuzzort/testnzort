@@ -2,16 +2,19 @@
 from __future__ import annotations
 
 import concurrent.futures as cf
+import math
 import os
 import random
-import time
 import zlib
 
 from . import adapters as A
 from . import instruments as I
+from . import sidebyside as B
 from . import suite as S
 
 NAMES = ("tilt", "lift")                    # ids 0 and 1 wherever both are loaded
+QUEUED = ": this engine runs requests with different adapter scales one after the other"
+UNUSED = "nothing was taken from the prompt cache, so nothing was tested"
 
 
 def _lora(**scales) -> list[dict]:
@@ -30,6 +33,9 @@ def adapter_checks(run: S.Run, only: tuple = ()):
     actor = I.build_actor(fam.vocab, cycle, period=period, **fam.ids())
     path = A.write_all(A.adapters_for(fam.vocab, F.ids, actor), folder)
     ordinary = [t for t in range(1000, min(100000, fam.vocab)) if t not in cycle and t not in fam.added]
+    # Tokens of plain letters. llama.cpp leaves a token that ends inside a character out of the probability records and out of
+    # the tokens of a stream (issue 31451): the mirror checks that, and it is not what the checks here are for.
+    letters = [t for t in ordinary if fam.decode([t]).isascii()]
     asked = S._asked(run)
 
     def seed(cid) -> int:
@@ -38,7 +44,7 @@ def adapter_checks(run: S.Run, only: tuple = ()):
 
     def prompt(cid, n) -> list[int]:
         rng = random.Random(seed(cid))
-        return [rng.choice(ordinary) for _ in range(n)]
+        return [rng.choice(letters) for _ in range(n)]
 
     def law(**scales):
         return A.dice_law(meta["dice"]["meta"], fam.vocab, scales)
@@ -60,12 +66,15 @@ def adapter_checks(run: S.Run, only: tuple = ()):
                       observed=items[:1], request=body)
         run.attempt(f"adapter.{cid}.stated", title, check)
 
+    def judge_drawn(cid, title, want, counts, other, body, idle=""):
+        f, bad = S._law_verdict(counts, other, want, asked)
+        run.judge(f"adapter.{cid}.drawn", f"{title}: {asked} drawn tokens", bad, note=S._fit_note(f), idle=idle, request=body,
+                  expected=dict(zip(F.text, want.faces)), observed=dict(zip(F.text, counts)) | {"other": other})
+
     def drawn(srv, cid, title, want, **params):
         def check():
             counts, other, _, body = S.draw_native(run, srv, F, params, seed(cid))
-            f, bad = S._law_verdict(counts, other, want, asked)
-            run.judge(f"adapter.{cid}.drawn", f"{title}: {asked} drawn tokens", bad, note=S._fit_note(f), request=body,
-                      expected=dict(zip(F.text, want.faces)), observed=dict(zip(F.text, counts)) | {"other": other})
+            judge_drawn(cid, title, want, counts, other, body)
         run.attempt(f"adapter.{cid}.drawn", title, check)
 
     def both(srv, cid, title, want, listed=None, **params):
@@ -111,36 +120,36 @@ def adapter_checks(run: S.Run, only: tuple = ()):
                     r = srv.post("/completion", body)
                     seen.append({"scale": s, "from the cache": (r.get("timings") or {}).get("cache_n")})
                     bad += [f"scale {s}: {x}" for x in S.record_faults(r["completion_probabilities"], r["tokens"], lambda pos, s=s: law(tilt=s), 12, F.ids, fam)]
-                run.judge("adapter.cache.stated", "one prompt at scales 1, 0, 1, 1, 0 with the prompt cache on", bad, observed=seen, request=body)
+                run.judge("adapter.cache.stated", "one prompt at scales 1, 0, 1, 1, 0 with the prompt cache on", bad, observed=seen, request=body,
+                          idle="" if any(x["from the cache"] for x in seen) else UNUSED)
             run.attempt("adapter.cache.stated", "prompt cache", cached)
 
-            def side_by_side():
-                """Two long requests at once, at different scales. Every probability record must be of the request's own law."""
-                jobs = [("tilt at 1", {"tilt": 1.0}), ("no adapter", {"tilt": 0.0})]
+            def side_by_side(cid, title, jobs, why):
+                """Two long requests sent at once. Every probability record must be of the request's own law; the times at which the
+                tokens arrive say whether the engine worked on both at once or on one after the other."""
+                def check():
+                    clients = [B.Timed(srv) for _ in jobs]
+                    bodies = [srv.completion_body("x", n_predict=200, n_probs=12, seed=5 + i, return_tokens=True, lora=_lora(**scales)) for i, scales in enumerate(jobs)]
+                    done = B.at_once([lambda c=c, b=b: c.post("/completion", b) for c, b in zip(clients, bodies)])
+                    bad = []
+                    for scales, r in zip(jobs, done):
+                        items = r["completion_probabilities"]
+                        bad += [] if len(items) == 200 else [f"{scales}: {len(items)} records for 200 tokens"]
+                        bad += [f"{scales}: {x}" for x in S.record_faults(items, r["tokens"], lambda pos: law(**scales), 12, F.ids, fam)]
+                    run.judge(f"adapter.{cid}.stated", title, bad, request=bodies, **B.verdict(*B.shared(*(c.arrived for c in clients)), why))
+                run.attempt(f"adapter.{cid}.stated", title, check)
+            side_by_side("parallel", "two requests side by side, each with its own scale", ({"tilt": 1.0}, {"tilt": 0.0}), QUEUED)
+            side_by_side("parallel-same", "two requests side by side at one scale", ({"tilt": 1.0}, {"tilt": 1.0}), "")
 
-                def one(job):
-                    body = srv.completion_body("x", n_predict=300, n_probs=12, seed=5, return_tokens=True, lora=_lora(**job[1]))
-                    t0 = time.monotonic()
-                    return body, srv.post("/completion", body), t0, time.monotonic()
-                with cf.ThreadPoolExecutor(2) as ex:
-                    done = list(ex.map(one, jobs))
-                bad = []
-                for (name, scales), (_, r, _, _) in zip(jobs, done):
-                    if len(r["completion_probabilities"]) != 300:
-                        bad.append(f"{name}: {len(r['completion_probabilities'])} records for 300 tokens")
-                    bad += [f"{name}: {x}" for x in S.record_faults(r["completion_probabilities"], r["tokens"], lambda pos: law(**scales), 12, F.ids, fam)]
-                overlap = min(d[3] for d in done) - max(d[2] for d in done)
-                longest = max(d[3] - d[2] for d in done)
-                if overlap < longest / 4:
-                    bad.append(f"the two requests overlapped for {overlap:.2f} s of {longest:.2f} s only, so nothing was tested")
-                run.judge("adapter.parallel.stated", "two requests side by side, each with its own scale", bad, note=f"{overlap:.1f} s of {longest:.1f} s at the same time",
-                          request=[d[0] for d in done])
-            run.attempt("adapter.parallel.stated", "side by side", side_by_side)
-
-            with cf.ThreadPoolExecutor(2) as ex:            # the drawing pair, at the same time on the two slots
-                list(ex.map(lambda j: drawn(srv, *j[0], **j[1]), (
-                    (("parallel-on", "side by side with the base law, tilt at 1", law(tilt=1.0)), {"lora": _lora(tilt=1.0)}),
-                    (("parallel-off", "side by side with tilt at 1, the base law", law()), {"lora": _lora(tilt=0.0)}))))
+            def drawing_pair():
+                """The same two scales, drawing at the same time on the two slots."""
+                jobs = (("parallel-on", "side by side with the base law, tilt at 1", {"tilt": 1.0}), ("parallel-off", "side by side with tilt at 1, the base law", {"tilt": 0.0}))
+                clients = [B.Timed(srv) for _ in jobs]
+                got = B.at_once([lambda c=c, cid=cid, on=on: S.draw_native(run, c, F, {"lora": _lora(**on)}, seed(cid)) for c, (cid, _, on) in zip(clients, jobs)])
+                how = B.verdict(*B.shared(*(c.arrived for c in clients)), QUEUED)
+                for (cid, title, on), (counts, other, _, body) in zip(jobs, got):
+                    judge_drawn(cid, title, law(**on), counts, other, body, idle=how["idle"])
+            run.attempt("adapter.parallel-on.drawn", "a drawing pair", drawing_pair)
 
             srv.post("/lora-adapters", _lora(tilt=0.0, lift=0.0))
             both(srv, "back", "back from scale 1 to scale 0: the base law", law(), listed=[0.0, 0.0])
@@ -172,8 +181,9 @@ def adapter_checks(run: S.Run, only: tuple = ()):
                                                    lora=[{"id": 0, "scale": s}, {"id": 1, "scale": t}])
                         r = srv.post("/completion", body)
                         want = A.walk_law(meta["walk"]["meta"], fam.vocab, last, {"swap": s, "after": t})
+                        floor_tol = S.LOGPROB_TOL + A.walk_floor_tolerance(meta["walk"]["meta"], last, {"swap": s, "after": t})
                         bad += [f"after {'another token' if last is None else f'face {last}'}: {x}"
-                                for x in S.record_faults(r["completion_probabilities"], r["tokens"], lambda pos: want, 12, F.ids, fam)]
+                                for x in S.record_faults(r["completion_probabilities"], r["tokens"], lambda pos: want, 12, F.ids, fam, floor_tol)]
                     run.judge(f"adapter.walk.{cid}", title + ": the law after each of the 10 faces and after another token", bad, request=body)
                 run.attempt(f"adapter.walk.{cid}", title, check)
 
@@ -199,46 +209,69 @@ def adapter_checks(run: S.Run, only: tuple = ()):
                     got = [(on, *ask(srv, ctx, on, **kw)) for ctx, on in steps]
                     run.judge(f"adapter.attention.{cid}", f"{title}: the actor looks {short} or {period} places back",
                               [f"request {i + 1} (scale {on}): wrong tokens" for i, (on, _, _, good) in enumerate(got) if not good],
-                              observed=[{"scale": on, "from the cache": c, "right": good} for on, _, c, good in got], request=got[0][1])
+                              observed=[{"scale": on, "from the cache": c, "right": good} for on, _, c, good in got], request=got[0][1],
+                              idle="" if any(c for _, _, c, _ in got) else UNUSED)
                 run.attempt(f"adapter.attention.{cid}", title, check)
 
-            def together():
-                with cf.ThreadPoolExecutor(2) as ex:
-                    got = list(ex.map(lambda j: ask(srv, *j, n=250), ((x, 1), (y, 0), (y, 1), (x, 0))))
-                run.judge("adapter.attention.parallel", "the same two at a time", [f"request {i + 1}: wrong tokens" for i, g in enumerate(got) if not g[2]],
-                          observed=[{"from the cache": c, "right": good} for _, c, good in got], request=got[0][0])
+            def together(cid, title, pairs, why):
+                """Two pairs of requests, the two of a pair sent at once. The verdict rests on the pair that overlapped less."""
+                def check():
+                    got, overlap = [], []
+                    for pair in pairs:
+                        clients = [B.Timed(srv) for _ in pair]
+                        got += B.at_once([lambda c=c, j=j: ask(c, *j, n=250) for c, j in zip(clients, pair)])
+                        overlap.append(B.shared(*(c.arrived for c in clients)))
+                    run.judge(f"adapter.attention.{cid}", title, [f"request {i + 1}: wrong tokens" for i, g in enumerate(got) if not g[2]],
+                              observed=[{"from the cache": c, "right": good} for _, c, good in got], request=[g[0] for g in got], **B.verdict(*min(overlap), why))
+                run.attempt(f"adapter.attention.{cid}", title, check)
             same = [(x, on) for on in (1, 0, 1, 1, 0, 0)]
             turns("cache", "a key adapter on and off by request, one prompt, prompt cache on", same)
             turns("global", "the same with POST /lora-adapters between the requests", same, by_request=False)
             turns("swapped-out", "two prompts in turn on one slot, so that each comes back from the prompt cache in memory",
                   [(x, 1), (y, 1), (x, 0), (y, 0), (x, 1), (y, 1)], id_slot=0)
-            run.attempt("adapter.attention.parallel", "key adapter, two at a time", together)
+            together("parallel", "side by side, one request with the adapter and one without", (((x, 1), (y, 0)), ((y, 1), (x, 0))), QUEUED)
+            together("parallel-same", "side by side, both with the adapter, then both without", (((x, 1), (y, 1)), ((y, 0), (x, 0))), "")
 
-    def control(cid, title, args, on=0, off=0, **kw):
+    def control(cid, title, args, bits, scale, **kw):
+        """The tokens say which bits were set or cleared, and the lead over the runner-up says at which scale."""
         def check():
-            ctx = prompt(cid, 300)
+            mask, on = sum(1 << b for b in bits), scale > 0
+            still = [t for t in letters if fam.decode([t | mask if on else t & ~mask]).isascii()]      # letters after the change too
+            ctx = random.Random(seed(cid)).choices(still, k=300)
             with run.server("actor", slots=1, args=args, tag="-" + cid, **kw) as srv:
-                body = srv.completion_body(ctx, n_predict=100, temperature=0.0, return_tokens=True)
-                got = srv.post("/completion", body)["tokens"]
-            want = A.steered_expect(ctx, 100, period, cycle, on=on, off=off)
+                body = srv.completion_body(ctx, n_predict=100, n_probs=2, temperature=0.0, return_tokens=True)
+                r = srv.post("/completion", body)
+            got, tops = r["tokens"], [[p for _, _, p in S._top(x)] for x in r["completion_probabilities"]]
+            want = A.steered_expect(ctx, 100, period, cycle, on=mask if on else 0, off=0 if on else mask)
             wrong = sum(a != b for a, b in zip(want, got)) + abs(len(want) - len(got))
-            run.judge(f"adapter.{cid}", title, [f"{wrong} of 100 tokens are wrong"] if wrong else [], expected=want[:8], observed=got[:8], request=body)
+            bad = [f"{wrong} of 100 tokens are wrong"] if wrong else []
+            bad += [] if len(tops) == 100 else [f"{len(tops)} probability records for 100 tokens"]
+            leads = [math.log(p[0] / p[1]) if len(p) == 2 and p[1] > 0 else math.inf for p in tops]
+            design = [A.steered_lead((ctx + want)[len(ctx) + i - period], fam.vocab, bits, scale) for i in range(100)]
+            off = max((abs(a - b) for a, b in zip(leads, design)), default=math.inf)
+            if not off <= A.LEAD_TOL:
+                bad.append(f"the stated lead over the runner-up is off by up to {off:.3g} logits: another scale or another layer")
+            run.judge(f"adapter.{cid}", title, bad, note=f"leads of {min(design):.2f} to {max(design):.2f} logits, right within {off:.1e}",
+                      expected={"tokens": want[:8], "leads": design[:8]}, observed={"tokens": got[:8], "leads": leads[:8]}, request=body)
         return check
 
     last = len(actor.meta["offsets"]) - 1
     v0, v3 = (A.write_control_vector(A.set_bits(fam.vocab, (b,)), last, os.path.join(folder, f"bit{b}.gguf")) for b in (0, 3))
+    early = A.write_control_vector(A.set_bits(fam.vocab, (0,)), last - 1, os.path.join(folder, "bit0-early.gguf"))
     todo = [("adapter.start", "--lora", at_start), ("adapter.scaled", "--lora-scaled", scaled), ("adapter.two", "two adapters", two),
             ("adapter.switching", "scales changed while the server runs", switching), ("adapter.back", "adapters switched off again", back),
             ("adapter.walk", "adapters on the walk", walk), ("adapter.attention", "an adapter on the actor", attention)]
     for cid, title, args, kw in (
-            ("control-two", "two control vectors: bits 0 and 3 of every token are set", ("--control-vector", v0 + "," + v3), {"on": 9}),
-            ("control-scaled", "a control vector at scale -1: bit 3 is cleared", ("--control-vector-scaled", os.path.basename(v3) + ":-1"), {"off": 8, "cwd": folder}),
-            ("control-range", "a control vector outside the layer range changes nothing", ("--control-vector", v3, "--control-vector-layer-range", "1", str(last - 1)), {})):
+            ("control-two", "two control vectors: bits 0 and 3 of every token are set", ("--control-vector", v0 + "," + v3), {"bits": (0, 3), "scale": 1.0}),
+            ("control-scaled", "a control vector at scale -0.5: bit 3 is cleared", ("--control-vector-scaled", os.path.basename(v3) + ":-0.5"),
+             {"bits": (3,), "scale": -0.5, "cwd": folder}),
+            ("control-range", "of two control vectors, only the one in the layer range works", ("--control-vector", early + "," + v3, "--control-vector-layer-range", str(last), str(last)),
+             {"bits": (3,), "scale": 1.0})):
         todo.append(("adapter." + cid, title, control(cid, title, args, **kw)))
     if only:
         todo = [t for t in todo if t[0].removeprefix("adapter.") in only]
     with cf.ThreadPoolExecutor(min(run.width, len(todo))) as ex:      # each has a server of its own
         list(ex.map(lambda t: run.attempt(*t), todo))
     order = ["start", "scaled", "two", "init-without-apply", "post", "request", "request-one", "request-empty", "after-request", "chat", "cache",
-             "parallel", "parallel-on", "parallel-off", "back", "post-one", "post-empty", "walk", "attention"]
+             "parallel", "parallel-same", "parallel-on", "parallel-off", "back", "post-one", "post-empty", "walk", "attention"]
     run.results.sort(key=lambda r: order.index(r["id"].split(".")[1]) if r["id"].startswith("adapter.") and r["id"].split(".")[1] in order else 99)

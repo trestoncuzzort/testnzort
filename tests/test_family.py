@@ -64,7 +64,7 @@ DIGESTS = {
     "mirror-qwen3.gguf": "e7501c2918125b38e0f1d364ed465cb4c90971c1620e0eca56ade11d819e3ccd",
     "actor-qwen3.gguf": "883ae4e61613ade6cecdea2f615cb47e19978c5f210f17eacd7bea977ef982e6",
     "hybrid-qwen3.gguf": "ba2594a91c597b24ed3344e7f4455f74d31b2ffad21f8e28d51e0ea733fa048b",
-    "moe-qwen3.gguf": "eb702d430b7a39d8c2d367e47b231f2e8fd2efa51486163c80d6b44888c90406",
+    "moe-qwen3.gguf": "b873f3fd14b6d96b02ab1ad50cacac4729b46abd94107e8c6ed80e2398d96938",
     "window-qwen3.gguf": "6ed7ea21a6ae6cc744fb49f68735f3dcbebaaba8b27422ae8c32b6b678522acc",
 }
 

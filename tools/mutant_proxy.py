@@ -72,8 +72,12 @@ class Proxy:
                     self.reply(r.status, r.read(), r.headers.get("Content-Type", "application/json"))
 
             def do_POST(self):
-                raw = self.rfile.read(int(self.headers.get("Content-Length", 0)))
-                self.reply(*proxy.handle(self.path, json.loads(raw)))
+                body = json.loads(self.rfile.read(int(self.headers.get("Content-Length", 0))))
+                f = proxy.fault
+                if isinstance(body, dict) and body.get("stream") and not (f and (f.events or f.no_done)):
+                    proxy.relay(self, body)
+                else:
+                    self.reply(*proxy.handle(self.path, body))
 
         self.httpd = ThreadingHTTPServer(("127.0.0.1", 0), Handler)
         self.httpd.daemon_threads = True
@@ -99,6 +103,25 @@ class Proxy:
             return json.loads(before), False
         value = value if out is None else out
         return value, json.dumps(value) != before
+
+    def relay(self, handler, body: dict):
+        """A stream that no fault edits goes through line by line: some checks look at when the tokens arrive."""
+        f = self.fault
+        sent, changed = self._apply(f and f.request, copy.deepcopy(body), handler.path)
+        with self.lock:
+            self.seen += 1
+            self.changed += changed
+        req = urllib.request.Request(self.target + handler.path, data=json.dumps(sent).encode(), headers={"Content-Type": "application/json"})
+        try:
+            with urllib.request.urlopen(req, timeout=600) as r:
+                handler.send_response(r.status)
+                handler.send_header("Content-Type", r.headers.get("Content-Type", "text/event-stream"))
+                handler.end_headers()
+                for line in r:
+                    handler.wfile.write(line)
+                    handler.wfile.flush()
+        except urllib.error.HTTPError as e:
+            handler.reply(e.code, e.read())
 
     def handle(self, path: str, body: dict | list):
         f = self.fault

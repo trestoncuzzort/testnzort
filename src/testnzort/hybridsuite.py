@@ -53,15 +53,15 @@ def check_hybrid(vocab: int, cycle: dict, ids: dict, blank: int) -> tuple[bool, 
         got, at = got + run(s, piece).argmax(-1).tolist(), at + len(piece)
     if got != wanted(long):
         return False, "a context fed in pieces gives other tokens"
-    cut = period + 40
+    cut, x = period + 40, prompt(2 * period + 40)            # long enough for every place where the loss can show
     s = R.Session(m.config, m.tensors)
-    s.feed(long[:cut])
+    s.feed(x[:cut])
     s.clear_conv()
-    got, want = run(s, long[cut:]).argmax(-1).tolist(), wanted(long)[cut:]
+    got, want = run(s, x[cut:]).argmax(-1).tolist(), wanted(x)[cut:]
     wrong = {cut + i for i, (a, b) in enumerate(zip(want, got)) if a != b}
-    shows = {p for p in H.lost_state_shows(m.meta, cut) if p < len(long)}
-    if wrong != shows:
-        return False, f"a lost convolution state shows at positions {sorted(wrong)}, designed: {sorted(shows)}"
+    shows = set(H.lost_state_shows(m.meta, cut))
+    if not shows <= wrong:
+        return False, f"a lost convolution state does not show at positions {sorted(shows - wrong)}, where it must"
 
     # context shifts: the reply goes on as if nothing had been dropped. The reply is fed in pieces with a shift after each;
     # if every token of it is the top one given what stands before it, step-by-step decoding cannot leave it.
@@ -76,7 +76,7 @@ def check_hybrid(vocab: int, cycle: dict, ids: dict, blank: int) -> tuple[bool, 
     if got[len(x) - 1:] != reply:
         return False, "the reply changes after a context shift"
     return worst == 2 * H.BETA - H.BLANK, (f"right at every position, whole, in pieces and across context shifts; smallest output margin {worst!r} "
-                                           f"(designed: exactly {2 * H.BETA - H.BLANK:.0f}); a lost state shows at the {len(shows)} designed places")
+                                           f"(designed: exactly {2 * H.BETA - H.BLANK:.0f}); a lost state shows at all {len(shows)} designed places and {len(wrong - shows)} more")
 
 
 # ---- against llama.cpp's server ----------------------------------------------------------------------------------
@@ -145,7 +145,7 @@ def hybrid_checks(run):
                 counts[name] = reused(r)
                 bad, risk = faults(ctx, r), len(H.places_at_risk(meta, counts[name] or 0, len(ctx), period))
                 run.judge(f"hybrid.reuse.{name}", f"with the prompt cache on: {title}", bad,
-                          note="" if bad else f"{counts[name]} of {len(ctx)} prompt tokens reused; wrong state there would change {risk} tokens of the reply",
+                          note="" if bad else f"{counts[name]} of {len(ctx)} prompt tokens reused; wrong state there would change {risk} tokens of the reply" + (" or more" if risk else ""),
                           expected="every generated token equals the formula", observed=bad or "all exact", request=body)
         if counts["continued"] is not None:
             run.judge("hybrid.reuse.used", "a continued conversation really continues from kept state", [] if counts["continued"] else ["no token was reused, so nothing was tested"],
@@ -183,33 +183,37 @@ def hybrid_checks(run):
             many, r = ask(srv, several, n_cmpl=3)
             replies = r if isinstance(r, list) else [r]
         run.judge("hybrid.shared-prefix", "prompts that share their beginning, sent together to three slots of one cache", bad,
-                  note="" if bad else f"prompt tokens reused: {taken}; wrong state there would change {risk} tokens", expected="0 wrong", observed=bad or "all exact", request=body)
+                  note=f"prompt tokens reused: {taken}; wrong state there would change {risk} tokens or more",
+                  idle="" if any(taken) else "no prompt took over a token of another one, so nothing was tested", expected="0 wrong", observed=bad or "all exact", request=body)
         bad = [f for x in replies for f in faults(several, x)] + ([] if len(replies) == 3 else [f"{len(replies)} completions, not 3"])
         run.judge("hybrid.n", "three completions of one prompt are three times the one right reply", bad, expected="3 right replies", observed=bad or "all exact", request=many)
 
     def slot_save():
+        from .suite import slot_file_faults
         folder = os.path.join(run.work_dir, "slots-hybrid")
         os.makedirs(folder, exist_ok=True)
         a, b, c, more = prompt(150), prompt(170), prompt(90), prompt(20)
         file = {"filename": "hybrid.bin"}
-        with run.server("hybrid", slots=2, ctx=4096, args=("--slot-save-path", folder + os.sep), tag="-slots") as srv:
+        # without the prompt cache in memory, which would hand the same tokens back if the restore did nothing
+        with run.server("hybrid", slots=2, ctx=4096, args=("--slot-save-path", folder + os.sep, "--cache-ram", "0"), tag="-slots") as srv:
             def on(slot, ctx, n=period):
                 return ask(srv, ctx, n, cache_prompt=True, id_slot=slot)
             on(0, a, 1)
-            saved = srv.post("/slots/0?action=save", file).get("n_saved")
+            saved = srv.post("/slots/0?action=save", file)
             on(1, c, 1)
             for name, title, slot, ctx, least in (
                     ("same-slot", "after another prompt used the slot", 0, a + more, len(a) - 1),
                     ("other-slot", "into the other slot", 1, a + more[::-1], len(a) - 1),
                     ("branch", "and then left two tokens before its end", 0, a[:-2] + more, 0)):
                 on(slot, b, 1)
-                srv.post(f"/slots/{slot}?action=restore", file)
+                restored = srv.post(f"/slots/{slot}?action=restore", file)
                 body, r = on(slot, ctx)
-                bad, n = faults(ctx, r), reused(r)
+                bad, n = faults(ctx, r) + slot_file_faults(saved, restored, len(a)), reused(r)
                 if n is not None and n < least:
                     bad.append(f"only {n} of {len(a)} restored tokens were used")
-                run.judge(f"hybrid.slot-restore.{name}", f"a saved prompt restored {title} is continued correctly", bad, note="" if bad else f"{n} of {len(a)} restored tokens used",
-                          expected=f"right tokens, at least {least} of them from the restored state", observed={"saved": saved, "reused": n, "wrong": bad}, request=body)
+                run.judge(f"hybrid.slot-restore.{name}", f"a saved prompt restored {title} is continued correctly", bad, note=f"{n} of {len(a)} restored tokens used",
+                          idle="" if n else "no restored token was used, so nothing of the restored state was tested",
+                          expected=f"right tokens, at least {least} of them from the restored state", observed={"saved": saved.get("n_saved"), "reused": n, "wrong": bad}, request=body)
 
     def context_shift():
         """No block looks further back than 89 places, and a shift in a context of 512 leaves more than that behind the
