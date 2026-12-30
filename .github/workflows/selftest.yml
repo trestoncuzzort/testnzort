@@ -27,10 +27,11 @@ jobs:
       - uses: actions/checkout@v4          # only for TESTNZORT_FROM: the code of this commit, not of the pinned one
       - name: The pasted line (Linux, macOS)
         if: runner.os != 'Windows'
+        shell: bash                        # with pipefail: a failed download fails the step
         working-directory: ${{ runner.temp }}
         env:
           TESTNZORT_FROM: ${{ github.workspace }}
-        run: curl -fsSL "$RAW/selftest.sh" | sh -s -- $OPTIONS
+        run: curl -fsSL --retry 3 "$RAW/selftest.sh" | sh -s -- $OPTIONS
       - name: The pasted line (Windows PowerShell 5.1, which Windows ships)
         if: runner.os == 'Windows'
         shell: powershell
@@ -42,17 +43,23 @@ jobs:
           if ($options) { & ([scriptblock]::Create((irm "$env:RAW/selftest.ps1"))) @options } else { irm "$env:RAW/selftest.ps1" | iex }
       - name: The pinned commit can be fetched and started (Linux, macOS)
         if: always() && runner.os != 'Windows'
+        shell: bash                        # with pipefail: a failed download fails the step
         working-directory: ${{ runner.temp }}
-        run: curl -fsSL "$RAW/selftest.sh" | sh -s -- --help
+        run: curl -fsSL --retry 3 "$RAW/selftest.sh" | sh -s -- --help
       - name: The pinned commit can be fetched and started (Windows, PowerShell 7)
         if: always() && runner.os == 'Windows'
         shell: pwsh
         working-directory: ${{ runner.temp }}
         run: '& ([scriptblock]::Create((irm "$env:RAW/selftest.ps1"))) --help'
+      - name: There is a receipt, so the checks ran
+        if: always()
+        shell: bash                        # the logs alone would satisfy the upload below
+        run: test -s ~/.cache/testnzort/selftest/receipt.json || test -s ~/AppData/Local/testnzort/selftest/receipt.json
       - uses: actions/upload-artifact@v4
         if: always()
         with:
           name: receipt-${{ matrix.os }}
+          if-no-files-found: error
           path: |
             ~/.cache/testnzort/selftest/receipt.json
             ~/.cache/testnzort/selftest/logs/*.log
